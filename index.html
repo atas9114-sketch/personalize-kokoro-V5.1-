@@ -1,0 +1,2868 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2E86C6">
+<title>パーソナライズ検索ツール｜こころのnote</title>
+<style>
+/* ▼タイトル用フォント：こはるいろサンレイ（fonts/KoharuiroSunray.ttf をリポジトリに置くと適用） */
+@font-face{
+  font-family:"KoharuiroSunray";
+  src:url("./fonts/KoharuiroSunray.woff2") format("woff2"),
+      url("./fonts/KoharuiroSunray.ttf") format("truetype");
+  font-display:swap;
+}
+:root{
+  --blue:#2E86C6; --blue-deep:#1D5A80; --blue-soft:#EAF5FC;
+  --ink:#2A3F4D; --sub:#7C93A3; --line:#E2EFF8;
+  --amber-bg:#FCF4E4; --green:#3E9E7C; --green-bg:#EAF6F0;
+  --card:#FFFFFF;
+  --font-display:"KoharuiroSunray","Hiragino Maru Gothic ProN","HGMaruGothicMPRO","Yu Gothic",sans-serif;
+  --font-body:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic Medium","Yu Gothic",Meiryo,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:var(--font-body);
+  background:linear-gradient(180deg,#BFE0F5 0%,#D8ECFA 30%,#E9F5FC 100%);
+  background-attachment:fixed;
+  color:var(--ink); line-height:1.8; font-size:16px;
+  padding-bottom:84px;
+}
+/* ===== header ===== */
+header{
+  background:#fff; padding:12px 16px 10px;
+  display:flex; align-items:center; gap:12px;
+  position:sticky; top:0; z-index:20;
+  box-shadow:0 1px 0 var(--line);
+}
+header img{width:40px;height:auto;}
+header .t1{font-family:var(--font-display);font-size:1.22rem;color:var(--blue-deep);letter-spacing:.03em;line-height:1.3;}
+header .t2{font-size:.68rem;color:var(--sub);}
+.wavebar{height:10px;background:
+  radial-gradient(14px 10px at 14px 0,#fff 68%,transparent 70%) repeat-x;
+  background-size:28px 10px; margin-top:-1px; position:sticky; top:64px; z-index:19;}
+main{max-width:640px;margin:0 auto;padding:14px 14px 24px;}
+.screen{display:none;}
+.screen.active{display:block;animation:fade .2s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.screen.active{animation:none;}}
+h2.page{font-family:var(--font-display);font-size:1.28rem;color:var(--blue-deep);margin:4px 2px 12px;}
+.h-sec{font-family:var(--font-display);font-size:.98rem;color:var(--blue-deep);margin:20px 2px 8px;}
+/* ===== cards ===== */
+.card{
+  background:var(--card); border:1.5px solid var(--line); border-radius:20px;
+  box-shadow:0 2px 10px rgba(50,120,170,.07);
+  padding:16px; margin-bottom:12px;
+}
+.guide{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;}
+.guide img{width:50px;height:auto;flex-shrink:0;margin-top:2px;}
+.guide .bubble{
+  background:#fff;border:1.5px solid #BFDFF3;border-radius:18px;border-top-left-radius:5px;
+  padding:10px 14px;font-size:.94rem;color:var(--blue-deep);box-shadow:0 2px 8px rgba(50,120,170,.07);
+}
+/* ===== 困りごと（初代スタイル：1列リスト）===== */
+.crow{
+  width:100%;display:flex;align-items:center;gap:12px;text-align:left;
+  background:#fff;border:1.5px solid var(--line);border-radius:20px;
+  padding:13px 14px;margin-bottom:10px;cursor:pointer;font:inherit;
+  box-shadow:0 2px 8px rgba(50,120,170,.06);
+  transition:border-color .12s ease;
+}
+.crow .tile{
+  width:46px;height:46px;border-radius:14px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:1.35rem;
+}
+.crow .tx{flex:1;min-width:0;}
+.crow .tt{font-weight:800;color:var(--blue-deep);font-size:.99rem;line-height:1.45;}
+.crow .ss{font-size:.78rem;color:var(--sub);line-height:1.45;}
+.crow .ring{
+  width:26px;height:26px;border-radius:50%;border:2px solid #C7DDEC;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:.82rem;font-weight:800;
+  transition:all .12s ease;
+}
+.crow.on{border-color:var(--blue);}
+.crow.on .ring{background:var(--blue);border-color:var(--blue);}
+.crow.on .ring::after{content:"✓";}
+.crow:focus-visible,.chip:focus-visible,.btn:focus-visible,.bkmk:focus-visible,.term:focus-visible{outline:3px solid #DE9A32;outline-offset:2px;}
+/* ===== CTA bar（さがす画面下部固定）===== */
+.cta-wrap{
+  position:fixed;left:0;right:0;bottom:70px;z-index:25;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,transparent,rgba(233,245,252,.96) 34%);
+  display:none;
+}
+#scr-search.active:not(.mode-results) ~ .cta-wrap,
+#scr-search.active:not(.mode-results) .cta-wrap{display:block;}
+.cta{
+  display:block;width:100%;max-width:612px;margin:0 auto;text-align:center;
+  border:none;border-radius:999px;padding:15px;
+  font-family:var(--font-display);font-size:1.05rem;cursor:pointer;
+  background:#C9D9E5;color:#fff;box-shadow:0 3px 12px rgba(50,120,170,.18);
+}
+.cta.ready{background:var(--blue);}
+/* ===== inputs / chips ===== */
+label.f{display:block;font-size:.8rem;font-weight:700;color:var(--sub);margin:12px 0 4px;}
+input[type=text]{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;
+  font-size:1rem;background:#FDFEFF;
+}
+input[type=text]:focus,input[type=date]:focus,textarea.memo:focus{outline:none;border-color:var(--blue);}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  border:1.5px solid #C6E0F2;background:#fff;color:var(--blue-deep);
+  border-radius:999px;padding:8px 14px;font-size:.9rem;font-weight:600;cursor:pointer;font-family:inherit;
+}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+/* 結果画面：選択中の条件表示 */
+.selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;}
+.selbar .pill{font-size:.78rem;font-weight:700;color:var(--blue-deep);background:#fff;border:1.5px solid #C6E0F2;border-radius:999px;padding:5px 11px;}
+.selbar .edit{font-size:.82rem;font-weight:700;color:var(--blue);background:none;border:none;cursor:pointer;padding:5px 4px;font-family:inherit;}
+/* ===== service card ===== */
+.svc{position:relative;}
+.svc h3{font-size:1.06rem;color:var(--blue-deep);padding-right:44px;line-height:1.5;font-weight:800;}
+.svc .cat{display:inline-block;font-size:.7rem;font-weight:700;color:var(--blue-deep);background:var(--blue-soft);
+  border-radius:6px;padding:2px 9px;margin-bottom:6px;}
+.svc .cat.jido,.svc .cat.kodomo{color:#5A4A8A;background:#EFEAF9;}
+.svc .cat.chiiki{color:#2F6E67;background:#E4F2F0;}
+.svc .cat.safety{color:#1F6B4F;background:#E5F4EC;}
+.svc .cat.money2{color:#8A5A10;background:#FBF1DC;}
+.svc .cat.medical2{color:#9C3D5E;background:#FBEAF0;}
+.svc .cat.techo{color:#3F4E9C;background:#E9ECFB;}
+.svc .cat.work2{color:#9C5B22;background:#FBEEE0;}
+.svc .cat.kourei{color:#155E63;background:#DFF1F2;}
+.svc .cat.sos{color:#B03A3A;background:#FCECEC;}
+.svc .badge{display:inline-block;font-size:.7rem;font-weight:700;color:#8a5a10;background:var(--amber-bg);
+  border-radius:6px;padding:2px 8px;margin-left:6px;}
+.svc .oneline{font-size:.92rem;color:#48606E;margin-top:5px;}
+.svc .caution{display:block;margin-top:8px;font-size:.82rem;color:#8a5a10;background:var(--amber-bg);
+  border-radius:10px;padding:8px 12px;}
+.telbtn{
+  display:flex;align-items:center;gap:8px;margin-top:8px;
+  background:var(--blue-soft);border:1.5px solid #BFDFF3;border-radius:14px;
+  padding:10px 14px;font-size:.92rem;font-weight:700;color:var(--blue-deep);text-decoration:none;
+}
+.telbtn .num{margin-left:auto;color:var(--blue);white-space:nowrap;}
+.bkmk{position:absolute;top:12px;right:10px;width:38px;height:38px;border:none;background:none;
+  font-size:1.4rem;cursor:pointer;line-height:1;filter:grayscale(1) opacity(.35);}
+.bkmk.on{filter:none;}
+.detail-open{margin-top:8px;font-size:.9rem;font-weight:700;color:var(--blue);
+  background:none;border:none;cursor:pointer;padding:6px 0;font-family:inherit;}
+.detail{display:none;margin-top:8px;border-top:1.5px dashed var(--line);padding-top:12px;}
+.detail.open{display:block;}
+.detail dt{font-size:.76rem;font-weight:800;color:var(--blue);margin-top:12px;letter-spacing:.05em;}
+.detail dd{font-size:.93rem;margin-top:2px;}
+.mirai{background:var(--green-bg);border-radius:14px;padding:12px 14px;font-size:.93rem;color:#1F5C48;}
+.mirai::before{content:"🌱 つかうと、どう変わる？";display:block;font-family:var(--font-display);font-size:.9rem;color:var(--green);margin-bottom:4px;}
+.plain{background:#F3FAFE;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.92rem;}
+.plain::before{content:"🐬 やさしい解説";display:block;font-family:var(--font-display);font-size:.9rem;color:var(--blue);margin-bottom:4px;}
+.road{margin-top:12px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;}
+.road-title{font-family:var(--font-display);font-size:.94rem;color:var(--blue-deep);margin-bottom:8px;}
+.rstep{display:flex;gap:10px;}
+.rstep .col{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+.rstep .num{width:27px;height:27px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;
+  font-size:.84rem;display:flex;align-items:center;justify-content:center;}
+.rstep .line{width:3px;background:var(--blue-soft);flex:1;min-height:10px;}
+.rstep .body{padding-bottom:13px;font-size:.89rem;}
+.rstep .body b{color:var(--blue-deep);}
+.rstep .body p{font-size:.83rem;color:var(--sub);margin-top:1px;}
+textarea.memo{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-top:6px;
+  font:inherit;font-size:.92rem;min-height:64px;background:#FDFEFF;}
+.memo-label{font-size:.77rem;font-weight:800;color:var(--sub);margin-top:14px;display:block;}
+input[type=date]{border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;background:#FDFEFF;margin-top:6px;}
+/* ===== 用語（タップで解説）===== */
+.term{
+  background:none;border:none;padding:0;font:inherit;cursor:pointer;
+  color:var(--blue);font-weight:700;
+  border-bottom:2px dotted #8FC4E8;
+}
+#term-ovl{position:fixed;inset:0;background:rgba(29,62,88,.42);z-index:40;display:none;}
+#term-sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:41;display:none;
+  background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(29,62,88,.2);
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;
+}
+#term-sheet.open,#term-ovl.open{display:block;}
+#term-sheet h4{font-family:var(--font-display);color:var(--blue-deep);font-size:1.08rem;margin-bottom:6px;}
+#term-sheet p{font-size:.93rem;}
+#term-close{margin-top:14px;width:100%;border:1.5px solid #C6E0F2;background:#fff;color:var(--blue-deep);
+  border-radius:999px;padding:11px;font-family:var(--font-display);font-size:.98rem;cursor:pointer;}
+/* ===== 地図・きろく・そうだん ===== */
+.law-node{border:1.5px solid var(--line);border-radius:18px;background:#fff;margin-bottom:10px;overflow:hidden;box-shadow:0 2px 8px rgba(50,120,170,.06);}
+.law-node>button{width:100%;text-align:left;background:none;border:none;padding:14px;font:inherit;
+  font-weight:800;color:var(--blue-deep);font-size:.98rem;cursor:pointer;display:flex;justify-content:space-between;gap:8px;}
+.law-node>button .n{font-size:.72rem;color:var(--sub);font-weight:600;flex-shrink:0;}
+.law-node .law-body{display:none;padding:0 14px 14px;}
+.law-node.open .law-body{display:block;}
+.law-node .law-desc{font-size:.85rem;color:var(--sub);margin-bottom:6px;}
+.law-item{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;
+  border-top:1.5px solid var(--blue-soft);font-size:.93rem;cursor:pointer;}
+.law-item .arrow{color:var(--blue);}
+.kw h4{font-family:var(--font-display);color:var(--blue-deep);font-size:1rem;margin-bottom:4px;}
+.kw p{font-size:.9rem;}
+.rec-item{border-top:1.5px solid var(--blue-soft);padding:10px 2px;}
+.rec-item .d{font-size:.75rem;color:var(--sub);}
+.rec-item .del{float:right;border:none;background:none;color:#B0552F;font-size:.8rem;cursor:pointer;font-family:inherit;}
+.plan-item{display:flex;justify-content:space-between;gap:8px;border-top:1.5px solid var(--blue-soft);padding:10px 2px;font-size:.92rem;}
+.plan-item .d{font-weight:800;color:var(--blue-deep);flex-shrink:0;}
+.consult-card{background:#fff;border:1.5px solid #BFDFF3;border-radius:20px;padding:16px;margin:16px 0;
+  display:flex;gap:10px;align-items:flex-start;}
+.consult-card img{width:44px;height:auto;flex-shrink:0;}
+.consult-card p{font-size:.9rem;color:var(--blue-deep);}
+/* ===== nav / buttons ===== */
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -1px 0 var(--line);
+  display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom);}
+nav button{flex:1;background:none;border:none;padding:9px 2px 7px;font:inherit;font-size:.64rem;
+  font-weight:700;color:var(--sub);cursor:pointer;}
+nav button .ni{display:block;font-size:1.28rem;margin-bottom:2px;filter:grayscale(1) opacity(.55);}
+nav button.on{color:var(--blue);}
+nav button.on .ni{filter:none;}
+nav button.on{position:relative;z-index:0;}
+nav button.on::before{content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);
+  width:44px;height:30px;background:var(--blue-soft);border-radius:999px;z-index:-1;}
+.btn{display:inline-block;background:var(--blue);color:#fff;border:none;border-radius:999px;
+  padding:13px 26px;font-family:var(--font-display);font-size:1.02rem;cursor:pointer;box-shadow:0 3px 10px rgba(46,134,198,.28);text-decoration:none;text-align:center;}
+.btn.big{display:block;width:100%;padding:15px;}
+.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue);box-shadow:none;font-size:.94rem;padding:10px 20px;}
+.note-privacy{font-size:.83rem;background:var(--green-bg);border-radius:12px;padding:12px;color:#20604C;}
+.empty{color:var(--sub);font-size:.92rem;text-align:center;padding:24px 8px;}
+.count-line{font-size:.85rem;color:var(--sub);margin:4px 2px 10px;}
+.cat-head{font-family:var(--font-display);font-size:1rem;color:var(--blue-deep);margin:22px 2px 8px;
+  display:flex;align-items:center;gap:8px;}
+.cat-head::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#C6E0F2,transparent);border-radius:2px;}
+.cat-head span{font-family:var(--font-body);font-size:.75rem;color:var(--sub);font-weight:600;}
+.disclaimer{font-size:.77rem;color:var(--sub);margin-top:16px;line-height:1.7;}
+.backlink{display:inline-block;font-size:.87rem;color:var(--blue);background:none;border:none;cursor:pointer;font-weight:700;padding:4px 0;margin-bottom:8px;font-family:inherit;}
+a{color:var(--blue);}
+.city-item{border-top:1.5px solid var(--blue-soft);padding:10px 2px;}
+.city-item b{color:var(--blue-deep);font-size:.93rem;}
+.city-item p{font-size:.81rem;color:var(--sub);}
+.city-item a{font-size:.85rem;font-weight:700;}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.menu-grid .crow{margin-bottom:0;flex-direction:column;text-align:center;gap:6px;padding:14px 8px;}
+.menu-grid .crow .tt{font-size:.92rem;}
+
+/* ===== じぶんの海（そだつビジュアル）===== */
+.sea-card{position:relative;border:1.5px solid var(--line);border-radius:20px;overflow:hidden;
+  background:#fff;box-shadow:0 2px 10px rgba(50,120,170,.07);margin-bottom:14px;}
+.sea-stage{position:relative;overflow:hidden;}
+.sea-scene{display:block;width:100%;height:auto;}
+.sea-info{padding:10px 14px 14px;}
+.sea-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.sea-head .lv{font-family:var(--font-display);color:var(--blue-deep);font-size:1.02rem;}
+.sea-head .name{font-size:.8rem;color:var(--sub);}
+.sea-head .awa{margin-left:auto;font-size:.82rem;color:var(--blue-deep);font-weight:700;}
+.sea-bar{height:10px;background:var(--blue-soft);border-radius:999px;margin-top:8px;overflow:hidden;}
+.sea-bar i{display:block;height:100%;background:linear-gradient(90deg,#8FD0F2,var(--blue));border-radius:999px;transition:width .6s ease;}
+.sea-next{font-size:.77rem;color:var(--sub);margin-top:6px;}
+.sea-note{font-size:.77rem;color:var(--sub);margin-top:6px;}
+.sea-up{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(29,90,128,.58);color:#fff;font-family:var(--font-display);
+  font-size:1.05rem;text-align:center;padding:12px;line-height:1.7;}
+.sea-up.show{display:flex;animation:fade .35s ease;}
+#awa-toast{position:fixed;right:14px;bottom:152px;z-index:45;background:#fff;border:1.5px solid #BFDFF3;
+  border-radius:999px;padding:8px 15px;font-size:.85rem;font-weight:700;color:var(--blue-deep);
+  box-shadow:0 4px 14px rgba(50,120,170,.2);opacity:0;transform:translateY(10px);
+  pointer-events:none;transition:all .25s ease;}
+#awa-toast.show{opacity:1;transform:none;}
+.sw{animation:sway 4s ease-in-out infinite alternate;transform-origin:bottom center;}
+.sw2{animation:sway 5.4s ease-in-out infinite alternate-reverse;transform-origin:bottom center;}
+@keyframes sway{from{transform:rotate(-4deg);}to{transform:rotate(4deg);}}
+.fishA{animation:swim 10s ease-in-out infinite alternate;}
+.fishB{animation:swim 13s ease-in-out infinite alternate-reverse;}
+@keyframes swim{from{transform:translateX(0);}to{transform:translateX(110px);}}
+.jelly{animation:floaty 5s ease-in-out infinite alternate;}
+@keyframes floaty{from{transform:translateY(0);}to{transform:translateY(-13px);}}
+.turtle{animation:swim 18s ease-in-out infinite alternate;}
+.bub1{animation:rise 6s linear infinite;}
+.bub2{animation:rise 8s linear infinite;animation-delay:2.2s;}
+.bub3{animation:rise 7s linear infinite;animation-delay:4.1s;}
+@keyframes rise{from{transform:translateY(0);opacity:.85;}to{transform:translateY(-170px);opacity:0;}}
+.spark{animation:tw 2.6s ease-in-out infinite alternate;}
+.spark.s2{animation-delay:.9s;}.spark.s3{animation-delay:1.7s;}
+@keyframes tw{from{opacity:.12;}to{opacity:.95;}}
+.dolphin-swim{position:absolute;width:54px;top:16px;left:-70px;animation:dswim 16s linear infinite;}
+@keyframes dswim{
+  0%{left:-70px;transform:translateY(0) scaleX(1);}
+  44%{left:calc(100% + 16px);transform:translateY(-8px) scaleX(1);}
+  50%{left:calc(100% + 16px);transform:translateY(-8px) scaleX(-1);}
+  94%{left:-70px;transform:translateY(0) scaleX(-1);}
+  100%{left:-70px;transform:translateY(0) scaleX(1);}}
+@media (prefers-reduced-motion:reduce){
+  .sw,.sw2,.fishA,.fishB,.jelly,.turtle,.bub1,.bub2,.bub3,.spark,.dolphin-swim{animation:none;}
+}
+
+/* ===== 横の糸 ===== */
+.threads{margin-top:20px;}
+.th-head{display:flex;align-items:center;gap:9px;font-family:var(--font-display);
+  font-size:.88rem;color:var(--sub);margin-bottom:8px;}
+.th-head::before{content:"⌒ ⌒ ⌒";letter-spacing:2px;color:#B8D8EC;font-size:.68rem;transform:translateY(-1px);}
+.th-chip{width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  background:#fff;border:1.5px solid var(--line);border-radius:14px;
+  padding:9px 12px;margin-bottom:8px;cursor:pointer;font:inherit;}
+.th-chip .dot{width:26px;height:26px;border-radius:9px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.78rem;color:var(--blue-deep);font-weight:800;}
+.th-chip .tx{flex:1;min-width:0;}
+.th-chip .tt{display:block;font-size:.9rem;font-weight:800;color:var(--blue-deep);line-height:1.4;}
+.th-chip .ss{display:block;font-size:.78rem;color:var(--sub);line-height:1.45;}
+.th-chip .ar{color:var(--blue);font-weight:800;flex-shrink:0;}
+.th-chip:focus-visible{outline:3px solid #DE9A32;outline-offset:2px;}
+#th-ovl{position:fixed;inset:0;background:rgba(29,62,88,.42);z-index:40;display:none;}
+#thread-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;display:none;
+  background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(29,62,88,.2);
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+#thread-sheet.open,#th-ovl.open{display:block;}
+#thread-sheet h4{font-family:var(--font-display);color:var(--blue-deep);font-size:1.06rem;margin-bottom:6px;}
+#thread-sheet .why{font-size:.92rem;}
+#th-search{display:inline-block;margin-top:10px;font-size:.9rem;font-weight:700;}
+#th-go{margin-top:14px;width:100%;border:none;background:var(--blue);color:#fff;border-radius:999px;
+  padding:12px;font-family:var(--font-display);font-size:.98rem;cursor:pointer;
+  box-shadow:0 3px 10px rgba(46,134,198,.28);}
+#th-close{margin-top:10px;width:100%;border:1.5px solid #C6E0F2;background:#fff;color:var(--blue-deep);
+  border-radius:999px;padding:11px;font-family:var(--font-display);font-size:.95rem;cursor:pointer;}
+.svc.pulse{animation:thpulse 1.3s ease 1;}
+@keyframes thpulse{0%{box-shadow:0 0 0 0 rgba(46,134,198,.45);}100%{box-shadow:0 0 0 18px rgba(46,134,198,0);}}
+@media (prefers-reduced-motion:reduce){.svc.pulse{animation:none;}}
+
+/* ===== きろく：編集・メモのある制度 ===== */
+.rec-item .del.edit{color:var(--blue);margin-right:6px;}
+.plan-item{cursor:pointer;}
+.plan-item .go{color:var(--blue);font-weight:800;margin-left:6px;}
+.memo-svc{border-top:1.5px solid var(--blue-soft);padding:12px 2px;}
+.memo-svc .name{background:none;border:none;font:inherit;font-weight:800;color:var(--blue);
+  cursor:pointer;padding:0;font-size:.95rem;text-align:left;}
+.memo-svc .mtext{font-size:.88rem;margin-top:4px;white-space:pre-wrap;color:var(--ink);}
+.memo-svc .mdate{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:.8rem;
+  font-weight:700;color:var(--sub);flex-wrap:wrap;}
+.memo-svc .mdate input[type=date]{margin-top:0;}
+.memo-svc .nodate{font-size:.75rem;font-weight:600;color:#9FB5C4;}
+</style>
+</head>
+<body>
+<header>
+  <img class="dolphin" alt="イルカのマスコット">
+  <div>
+    <div class="t1">パーソナライズ検索ツール</div>
+    <div class="t2">こまりごとから、制度の海をいっしょに泳ぐ</div>
+  </div>
+</header>
+<div class="wavebar"></div>
+<main>
+
+<!-- ========== ホーム ========== -->
+<section id="scr-home" class="screen active">
+  <div class="guide">
+    <img class="dolphin" alt="">
+    <div class="bubble">こんにちは。困りごとを選ぶだけで、使えるかもしれない制度の候補を出します。<b>ぜんぶで84の制度</b>を泳いでいます。</div>
+  </div>
+
+  <div class="h-sec" style="margin-top:0;">🌊 じぶんの海</div>
+  <div class="sea-card">
+    <div class="sea-stage">
+      <svg class="sea-scene" id="sea-svg" viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="あなたの行動で育つ、海のイラスト"></svg>
+      <img class="dolphin dolphin-swim" id="sea-dolphin" alt="" style="display:none;">
+      <div class="sea-up" id="sea-up"></div>
+    </div>
+    <div class="sea-info">
+      <div class="sea-head">
+        <span class="lv" id="sea-lv"></span><span class="name" id="sea-name"></span>
+        <span class="awa">🫧 <span id="sea-drops">0</span> あわ</span>
+      </div>
+      <div class="sea-bar"><i id="sea-fill"></i></div>
+      <p class="sea-next" id="sea-next"></p>
+      <p class="sea-note">この海は、制度の審査の速さとは関係なく、<b>あなたが動いた分だけ</b>育ちます。休んでも枯れません。</p>
+    </div>
+  </div>
+
+  <button class="btn big" id="btn-go">🐬 制度をさがす</button>
+
+  <div class="h-sec">じぶんの条件（任意・しぼり込みに使います）</div>
+  <div class="card">
+    <label class="f" style="margin-top:0;">ねんれい</label>
+    <div class="chips" id="age-chips"></div>
+    <label class="f">障害・疾患のこと（複数OK）</label>
+    <div class="chips" id="type-chips"></div>
+    <label class="f" for="in-city">お住まいの市区町村（じもと検索に使います）</label>
+    <input type="text" id="in-city" placeholder="例：前橋市">
+    <label class="f" for="in-zip">郵便番号（メモとして・任意）</label>
+    <input type="text" id="in-zip" inputmode="numeric" placeholder="例：3710000">
+    <p class="note-privacy" style="margin-top:14px;">🔒 入力内容はこの端末のブラウザの中にだけ保存されます。外部への送信はありません。</p>
+  </div>
+
+  <div class="h-sec">メニュー</div>
+  <div class="menu-grid">
+    <button class="crow" data-go="map"><span class="tile" style="background:#E3F0FB;">🗺️</span><span class="tx"><span class="tt">制度の全体地図</span></span></button>
+    <button class="crow" data-go="city"><span class="tile" style="background:#E7F4EC;">📍</span><span class="tx"><span class="tt">じもと検索</span></span></button>
+  </div>
+
+  <div class="consult-card">
+    <img class="dolphin" alt="">
+    <div>
+      <p><b>ひとりで決めなくて大丈夫。</b><br>精神保健福祉士（このツールの作者）に、匿名で質問できます。</p>
+      <button class="btn ghost" style="margin-top:8px;" data-go="talk">🐬 そうだんタブへ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== さがす ========== -->
+<section id="scr-search" class="screen">
+  <div id="pick-view">
+    <div class="guide">
+      <img class="dolphin" alt="">
+      <div class="bubble">いま、どんなことに困っていますか？<b>あてはまるものを、いくつでも</b>。</div>
+    </div>
+    <div id="concerns"></div>
+    <p style="text-align:center;margin-top:14px;"><button class="backlink" id="btn-showall">一覧からさがす（全84件をみる）</button></p>
+    <div style="height:76px;"></div>
+  </div>
+
+  <div id="result-view" style="display:none;">
+    <div class="selbar" id="selbar"></div>
+    <div class="guide">
+      <img class="dolphin" alt="">
+      <div class="bubble" id="guide-msg"></div>
+    </div>
+    <div id="results"></div>
+    <div class="consult-card">
+      <img class="dolphin" alt="">
+      <div>
+        <p><b>候補を見ても、決められないときは。</b><br>あなたの状況ごと、匿名で相談できます。制度名が分からないままでOK。</p>
+        <button class="btn ghost" style="margin-top:8px;" data-go="talk">🐬 そうだんタブへ</button>
+      </div>
+    </div>
+    <p class="disclaimer">※ ここに並ぶのは「使えるかもしれない候補」です。受給の可否を判定するものではありません。内容・金額は改正されることがあります。最終確認は必ずお住まいの市区町村・各窓口で。</p>
+  </div>
+
+  <div class="cta-wrap"><button class="cta" id="cta-btn">✦ 困りごとをえらんでください</button></div>
+</section>
+
+<!-- ========== じもと検索 ========== -->
+<section id="scr-city" class="screen">
+  <button class="backlink" data-go="home">← ホームにもどる</button>
+  <h2 class="page">📍 じもと検索</h2>
+  <div class="guide">
+    <img class="dolphin" alt="">
+    <div class="bubble">医療費助成・タクシー券・手当など、<b>自治体ごとに中身がちがう制度</b>の入口です。あなたの市区町村の情報を一発で検索できます。</div>
+  </div>
+  <div class="card" id="city-box"></div>
+  <p class="disclaimer">※ リンクは検索結果を開くものです。必ず市区町村の公式ページ（URLが lg.jp や city.〜.jp のもの）を確認してください。</p>
+</section>
+
+<!-- ========== 全体地図 ========== -->
+<section id="scr-map" class="screen">
+  <button class="backlink" data-go="home">← ホームにもどる</button>
+  <h2 class="page">🗺️ 制度の全体地図</h2>
+  <div class="guide">
+    <img class="dolphin" alt="">
+    <div class="bubble">日本の福祉制度を<b>8つの海域</b>に分けて眺める地図です。気になる島（制度）を押すと、くわしい案内にとびます。</div>
+  </div>
+  <div id="law-tree"></div>
+  <div class="h-sec">障害福祉サービス利用までの基本の流れ</div>
+  <div class="card" id="flow"></div>
+  <div class="h-sec">つまずきやすいキーワード</div>
+  <div id="keywords"></div>
+</section>
+
+<!-- ========== しおり ========== -->
+<section id="scr-bkmk" class="screen">
+  <h2 class="page">🐚 しおり・予定</h2>
+  <div class="card">
+    <div class="h-sec" style="margin-top:0;">🗓️ 予定（申請・見学の予定日）</div>
+    <div id="plan-list"></div>
+  </div>
+  <div id="bkmk-list"></div>
+</section>
+
+<!-- ========== きろく ========== -->
+<section id="scr-kiroku" class="screen">
+  <h2 class="page">⛵ きろく（航海日誌）</h2>
+  <div class="guide">
+    <img class="dolphin" alt="">
+    <div class="bubble">窓口で聞いたこと、電話の内容、もらった書類——手続きの記憶はすぐ流れていきます。一行だけでも残しておくと、あとの自分が助かります。</div>
+  </div>
+  <div class="card">
+    <label class="f" for="rec-input" style="margin-top:0;">きょうの記録</label>
+    <textarea class="memo" id="rec-input" placeholder="例：市役所に電話。担当は◯◯さん。診断書が必要と言われた。"></textarea>
+    <div style="margin-top:10px;"><button class="btn ghost" id="rec-add">記録する</button></div>
+  </div>
+  <div class="card" id="memo-svc-card" style="display:none;">
+    <div class="h-sec" style="margin-top:0;">✏️ メモのある制度</div>
+    <p style="font-size:.82rem;color:var(--sub);margin-bottom:4px;">じぶんメモを書いた制度は、ここにも集まります。日程が決まっていなくて大丈夫。決まったら、ここで予定日を入れられます。</p>
+    <div id="memo-svc-list"></div>
+  </div>
+  <div class="card" id="rec-list"></div>
+</section>
+
+<!-- ========== そうだん ========== -->
+<section id="scr-talk" class="screen">
+  <h2 class="page">🐬 そうだん</h2>
+  <div class="guide">
+    <img class="dolphin" alt="">
+    <div class="bubble">制度を見ても「自分の場合はどれ？」は残るもの。<b>そのままの状態で相談してOK</b>です。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--blue-deep);font-size:1.02rem;">mond 匿名相談室・質問箱</h3>
+    <p style="font-size:.92rem;margin-top:6px;">このツールの作者（精神保健福祉士）に、<b>匿名で</b>質問できます。名前も登録も不要。「何が分からないのか分からない」状態のままで大丈夫です。</p>
+    <a class="btn big" style="margin-top:12px;" href="https://mond.how/case_study_labo/plans" target="_blank" rel="noopener">🐬 mond（匿名）で相談してみる</a>
+    <button class="btn ghost" style="margin-top:10px;width:100%;" id="btn-soudan-copy">✏️ 相談文のたたき台をコピー</button>
+    <p style="font-size:.8rem;color:var(--sub);margin-top:8px;">↑ いま選んでいる困りごと・しおりの内容から、相談文の下書きを作ってコピーします。貼り付けて、直して、送るだけ。</p>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--blue-deep);font-size:1.02rem;">読みもの</h3>
+    <p style="font-size:.9rem;margin-top:6px;">制度のやさしい解説や、現場の話をnoteに書いています。</p>
+    <p style="margin-top:8px;"><a href="https://note.com/ningente_iinaaa" target="_blank" rel="noopener">▶ note「こころのnote＠精神保健福祉士」を読む</a></p>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--blue-deep);font-size:1.02rem;">今すぐ誰かと話したいとき</h3>
+    <a class="telbtn" href="tel:0120279338"><span>よりそいホットライン（24時間・無料）</span><span class="num">0120-279-338</span></a>
+    <a class="telbtn" href="tel:0120783556"><span>いのちの電話（無料）</span><span class="num">0120-783-556</span></a>
+    <a class="telbtn" href="tel:0120279889"><span>DV相談＋（24時間・無料）</span><span class="num">0120-279-889</span></a>
+  </div>
+</section>
+
+<!-- ========== せってい ========== -->
+<section id="scr-set" class="screen">
+  <h2 class="page">⚙️ せってい</h2>
+  <div class="card">
+    <h3 style="color:var(--blue-deep);font-size:1rem;">データについて</h3>
+    <p class="note-privacy" style="margin-top:8px;">🔒 入力した内容（プロフィール・しおり・予定・記録・メモ）は、すべて<b>この端末のブラウザの中だけ</b>に保存されます。外部のサーバーには一切送信されません。運営者にも見えません。</p>
+    <p style="font-size:.86rem;margin-top:10px;">ブラウザの履歴削除などでデータが消えることがあります。大切な内容は下のボタンで控えを残せます。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+      <button class="btn ghost" id="btn-export">控えを書き出す</button>
+      <button class="btn ghost" id="btn-reset" style="color:#B0552F;border-color:#B0552F;">全データを消す</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--blue-deep);font-size:1rem;">このツールについて</h3>
+    <p style="font-size:.86rem;margin-top:6px;">障害福祉・高齢者福祉・児童福祉・くらしのセーフティネットを横断してまとめた案内用・学習用ツールです。制度改正により内容・金額が変わることがあります（2026年時点の情報をもとに作成）。受給可否や法的判断を確定するものではありません。</p>
+    <p style="margin-top:8px;font-size:.9rem;"><a href="https://mond.how/case_study_labo/plans" target="_blank" rel="noopener">▶ mond 匿名相談室</a>／<a href="https://note.com/ningente_iinaaa" target="_blank" rel="noopener">note</a></p>
+  </div>
+</section>
+</main>
+
+<div id="awa-toast"></div>
+<div id="th-ovl"></div>
+<div id="thread-sheet" role="dialog" aria-modal="true">
+  <h4 id="th-title"></h4>
+  <p class="why" id="th-why"></p>
+  <a id="th-search" target="_blank" rel="noopener" style="display:none;"></a>
+  <button id="th-go">この糸をたどる ›</button>
+  <button id="th-close">とじる</button>
+</div>
+<div id="term-ovl"></div>
+<div id="term-sheet" role="dialog" aria-modal="true">
+  <h4 id="term-title"></h4>
+  <p id="term-body"></p>
+  <button id="term-close">とじる</button>
+</div>
+
+<nav>
+  <button data-scr="home" class="on"><span class="ni">⚓</span>ホーム</button>
+  <button data-scr="search"><span class="ni">🧭</span>さがす</button>
+  <button data-scr="bkmk"><span class="ni">🐚</span>しおり<span id="bk-count"></span></button>
+  <button data-scr="kiroku"><span class="ni">⛵</span>きろく</button>
+  <button data-scr="talk"><span class="ni">🐬</span>そうだん</button>
+  <button data-scr="set"><span class="ni">⚙️</span>せってい</button>
+</nav>
+<script>
+
+// =====================================================
+// データ：障害者総合支援法のサービス（+ 児童福祉法の障害児支援）
+// cat: kaigo=介護給付 kunren=訓練等給付 sodan=相談支援 iryo=自立支援医療
+//      hosogu=補装具 chiiki=地域生活支援事業 jido=障害児支援(児童福祉法)
+// age: c=18歳未満 a=18〜64 s=65歳以上 / type: body知的intel精神mental発達dev難病nanbyo
+// =====================================================
+const CATS = {
+  kaigo:{label:"介護給付", cls:""}, kunren:{label:"訓練等給付", cls:""},
+  sodan:{label:"相談支援", cls:""}, iryo:{label:"自立支援医療", cls:""},
+  hosogu:{label:"補装具", cls:""}, chiiki:{label:"地域生活支援事業", cls:"chiiki"},
+  jido:{label:"障害児支援（児童福祉法）", cls:"jido"}
+};
+
+const SERVICES = [
+// ---------- 介護給付 ----------
+{id:"kyotaku", cat:"kaigo", name:"居宅介護（ホームヘルプ）",
+ one:"ヘルパーが自宅に来て、入浴・トイレ・食事の介助や、料理・掃除・洗濯を手伝ってくれる。",
+ target:"障害支援区分1以上の方（身体介護をともなう通院等介助は区分2以上）。障害児も利用できます。",
+ content:"身体介護（入浴・排せつ・食事など）、家事援助（調理・洗濯・掃除など）、通院等介助、生活等に関する相談・助言。",
+ flow:"市区町村の障害福祉窓口に申請 → 認定調査 → 支給決定 → 事業所と契約。",
+ cost:"原則1割負担。世帯の所得に応じて月の上限額あり（住民税非課税世帯は0円）。",
+ plain:"「福祉のヘルパーさん」の基本形です。体の介助だけでなく、精神障害で家事が回らないときの家事援助にも使えます。「介護」という名前ですが高齢者専用ではありません。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["help"]},
+
+{id:"judo-homon", cat:"kaigo", name:"重度訪問介護",
+ one:"重い障害があり常に介護が必要な人に、自宅での介護から外出の付き添いまで長時間・総合的に支援。",
+ target:"重度の肢体不自由、または重度の知的・精神障害で行動上著しい困難があり、常時介護を要する方（障害支援区分4以上など）。",
+ content:"入浴・排せつ・食事などの介護、家事、生活相談、外出時の移動支援などを総合的に。区分6の方は入院中も一部利用可。",
+ flow:"市区町村に申請 → 認定調査・区分認定 → 支給決定。",
+ cost:"原則1割負担（月額上限あり・非課税世帯は0円）。",
+ plain:"1回1〜2時間の細切れではなく、長時間まとまって生活全体を支えてもらえるのが特徴です。ひとり暮らしをしている重度障害の方の柱になる制度です。",
+ age:["a","s"], type:["body","intel","mental"], concerns:["help","move"]},
+
+{id:"doko", cat:"kaigo", name:"同行援護",
+ one:"視覚障害のある人の外出に付き添い、移動のサポートと「見えている情報」を伝えてくれる。",
+ target:"視覚障害により移動に著しい困難がある方（同行援護アセスメント票で判定）。",
+ content:"外出時の移動の援護、代筆・代読を含む視覚的情報の支援、排せつ・食事の介護など。",
+ flow:"市区町村に申請 → アセスメント → 支給決定 → 事業所と契約。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"「ガイドヘルパー」と呼ばれることもあります。買い物や通院はもちろん、役所の書類の代読・代筆もお願いできるのが心強いところです。",
+ age:["c","a","s"], type:["body"], concerns:["move"]},
+
+{id:"kodo", cat:"kaigo", name:"行動援護",
+ one:"行動に強い不安や危険がともなう人の外出を、専門の研修を受けたヘルパーが支援。",
+ target:"知的障害・精神障害により行動上著しい困難があり常時介護を要する方（区分3以上かつ行動関連項目10点以上）。",
+ content:"外出時の危険回避のための援護、移動中の介護、行動する際に生じる問題への対応（予防的対応を含む）。",
+ flow:"市区町村に申請 → 認定調査・区分認定 → 支給決定。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"強度行動障害のあるお子さん・成人の外出を支える制度です。「パニックが心配で外に連れて行けない」という家族の声に応えるための専門的なサービスです。",
+ age:["c","a"], type:["intel","mental","dev"], concerns:["move","help"]},
+
+{id:"hokatsu", cat:"kaigo", name:"重度障害者等包括支援", badge:true,
+ one:"介護の必要性がとても高い人に、複数のサービスをひとまとめの計画で提供する仕組み。",
+ target:"障害支援区分6（児童は相当する状態）で、意思疎通に著しい困難がある方など、要件がかなり限定されています。",
+ content:"居宅介護、重度訪問介護、短期入所などを組み合わせ、包括的に提供。",
+ flow:"市区町村に申請 → 区分認定 → 支給決定。実施している事業所が全国的に少ないのが実情です。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"制度としては存在するものの、対応できる事業所が非常に少ないサービスです。該当しそうな場合も、実際は重度訪問介護など他のサービスの組み合わせで設計することが多いです。ここは相談支援専門員と一緒に考えるのが現実的です。",
+ age:["c","a"], type:["body","intel"], concerns:["help"]},
+
+{id:"tanki", cat:"kaigo", name:"短期入所（ショートステイ）",
+ one:"介護している家族が病気・冠婚葬祭・休息などのとき、施設に短期間泊まって介護を受けられる。",
+ target:"障害支援区分1以上の方（障害児も利用可）。",
+ content:"施設での宿泊をともなう入浴・排せつ・食事の介護など。福祉型と医療型（医療的ケアが必要な方向け）があります。",
+ flow:"市区町村に申請 → 支給決定 → 施設と契約。人気の施設は予約が取りにくいことも。",
+ cost:"原則1割負担＋食費・光熱費など実費。",
+ plain:"「レスパイト（介護する側の休息）」のための大切な制度です。家族が倒れてからでは遅いので、緊急時に使えるよう、元気なうちに一度利用登録しておくことを現場ではよくおすすめしています。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["help","home"]},
+
+{id:"ryoyo", cat:"kaigo", name:"療養介護",
+ one:"医療と常時の介護が両方必要な人が、病院で機能訓練や看護・介護を受けながら暮らす。",
+ target:"ALSなどで人工呼吸器を使用している区分6の方、筋ジストロフィー・重症心身障害で区分5以上の方など。",
+ content:"主に昼間、病院での機能訓練、療養上の管理、看護、医学的管理下の介護・日常生活支援。",
+ flow:"市区町村に申請 → 区分認定 → 支給決定。",
+ cost:"原則1割負担＋医療費・食費など（減免制度あり）。",
+ plain:"医療機関の中で生活を支える、医療と福祉が重なった制度です。対象は限定的ですが、該当する方には生活の基盤になります。",
+ age:["a","s"], type:["body"], concerns:["help","home"]},
+
+{id:"seikatsu-kaigo", cat:"kaigo", name:"生活介護",
+ one:"常に介護が必要な人の「日中の居場所」。介護を受けながら、創作活動や軽作業もできる。",
+ target:"常時介護を要する方（障害支援区分3以上、施設入所者は区分4以上。50歳以上は区分2/3以上）。",
+ content:"昼間の入浴・排せつ・食事の介護、創作的活動・生産活動の機会の提供、身体機能・生活能力の維持向上のための支援。",
+ flow:"市区町村に申請 → 区分認定 → 支給決定 → 事業所と契約・見学。",
+ cost:"原則1割負担（月額上限あり）＋昼食代など実費。",
+ plain:"「作業所」と呼ばれる場所のうち、介護度が高めの方向けのものです。就労系（A型・B型）とちがい、働くことよりも安心して日中を過ごすことに重心があります。",
+ age:["a","s"], type:["body","intel","mental"], concerns:["day","help"]},
+
+{id:"shisetsu", cat:"kaigo", name:"施設入所支援",
+ one:"障害者支援施設に入所して、夜間や休日の介護を受けながら暮らす。",
+ target:"障害支援区分4以上の方（50歳以上は区分3以上）。日中は生活介護などと組み合わせます。",
+ content:"夜間・休日の入浴・排せつ・食事の介護、生活相談など。",
+ flow:"市区町村に申請 → 区分認定 → 支給決定。入所待機が発生している地域もあります。",
+ cost:"原則1割負担＋食費・光熱費など（補足給付という軽減あり）。",
+ plain:"暮らしの場の選択肢のひとつです。いまは国の方針として施設からグループホームや地域生活への移行が進められているため、新規入所のハードルは地域差があります。",
+ age:["a","s"], type:["body","intel","mental"], concerns:["home"]},
+
+// ---------- 訓練等給付 ----------
+{id:"kino-kunren", cat:"kunren", name:"自立訓練（機能訓練）",
+ one:"身体障害や難病のある人が、リハビリや歩行訓練などで「体の面の自立」を目指す。",
+ target:"身体障害のある方・難病の方（入所施設や病院を退所・退院した方など）。標準利用期間18か月。",
+ content:"理学療法・作業療法などのリハビリテーション、生活相談・助言。通所型と訪問型があります。",
+ flow:"市区町村に申請 → 支給決定（区分認定は不要）→ 事業所と契約。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"病院のリハビリが終わったあと、生活に戻るまでの橋渡しをしてくれる訓練です。「退院したけど、いきなり元の生活は不安」というときに検討する価値があります。",
+ age:["a"], type:["body","nanbyo"], concerns:["help","day"]},
+
+{id:"seikatsu-kunren", cat:"kunren", name:"自立訓練（生活訓練）",
+ one:"知的・精神障害のある人が、家事や金銭管理、生活リズムなど「暮らしの練習」をする。",
+ target:"知的障害・精神障害のある方（入院・入所からの移行や、生活の立て直しをしたい方）。標準24か月。宿泊型もあり。",
+ content:"食事や家事など生活能力向上のための訓練、生活相談。通所・訪問・宿泊型。",
+ flow:"市区町村に申請 → 支給決定（区分認定は不要）→ 事業所と契約。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"「働く前に、まず生活を立て直したい」段階のための場所です。就労系に進む前のステップとして使われることも多く、長期入院からの退院後の受け皿にもなります。",
+ age:["a"], type:["intel","mental","dev"], concerns:["help","day","home"]},
+
+{id:"iko", cat:"kunren", name:"就労移行支援",
+ one:"一般企業への就職を目指して、訓練から職場探し・定着まで最大2年間伴走してくれる。",
+ target:"一般就労を希望する65歳未満の方。標準利用期間2年（延長は最大1年）。",
+ content:"就労に必要な知識・能力の訓練、職場実習、求職活動支援、職場開拓、就職後6か月の定着支援。",
+ flow:"市区町村に申請 → 支給決定 → 事業所と契約。見学・体験からスタートできます。",
+ cost:"原則1割負担（月額上限あり）。前年所得により多くの方が0円で利用しています。",
+ plain:"「働きたいけど、いきなりの就活はこわい」人のための助走路です。事業所ごとに得意分野（IT特化、事務系、体調管理重視など）がかなり違うので、複数見学して比べるのがおすすめです。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["work"]},
+
+{id:"a-gata", cat:"kunren", name:"就労継続支援A型",
+ one:"雇用契約を結んで働く福祉的な職場。最低賃金以上の給料が出る。",
+ target:"一般企業での就労が難しいが、雇用契約に基づく就労が可能な方（原則18〜64歳）。",
+ content:"雇用契約に基づく就労機会の提供、一般就労に向けた支援。",
+ flow:"市区町村に申請 → 支給決定 → 事業所の面接・契約。ハローワーク経由の求人もあります。",
+ cost:"原則1割負担（月額上限あり）※働いて賃金を得る場です。",
+ plain:"「福祉」と「雇用」の中間にある働き方です。給料（最低賃金以上）が出る一方、体調への配慮を受けやすいのが特徴。事業所の質の差が大きい分野なので、仕事内容と支援体制は契約前によく確認を。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["work"]},
+
+{id:"b-gata", cat:"kunren", name:"就労継続支援B型",
+ one:"雇用契約なしで、自分のペースで作業して工賃をもらえる場所。年齢上限なし。",
+ target:"年齢や体力面で雇用契約による就労が難しい方（50歳以上、障害基礎年金1級受給者、就労経験がある方など）。",
+ content:"就労・生産活動の機会の提供（雇用契約なし）、知識・能力向上の訓練。",
+ flow:"市区町村に申請 → 支給決定 → 事業所と契約。※新規利用時は就労選択支援の利用が段階的に原則化されています。",
+ cost:"原則1割負担（月額上限あり）。多くの方が0円。",
+ plain:"「週1日・1日2時間から」のような通い方もできる、いちばん敷居の低い働く場です。工賃は月1〜2万円台が平均で、収入源というより生活リズムと居場所の意味が大きい場所です。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["work","day"]},
+
+{id:"teichaku", cat:"kunren", name:"就労定着支援",
+ one:"福祉サービスを経て就職した後、仕事を続けるための困りごとを最大3年サポート。",
+ target:"就労移行支援などを利用して一般就労し、6か月を経過した方。",
+ content:"月1回以上の面談、企業・医療機関等との連絡調整、生活リズム・金銭管理など生活面の課題への支援。",
+ flow:"市区町村に申請 → 支給決定 → 事業所と契約（就労移行支援の事業所が引き続き担当することが多い）。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"就職はゴールではなくスタート、という考え方の制度です。「職場に直接言いにくいこと」を間に入って調整してくれる存在がいると、続けやすさが全然ちがいます。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["work"]},
+
+{id:"sentaku", cat:"kunren", name:"就労選択支援", badge:true,
+ one:"働き方を決める前に、自分の得意・苦手・希望を専門家と一緒に整理する新しいサービス。",
+ target:"就労系サービス（A型・B型など）の利用を検討している方。2025年10月にスタートした新しい制度で、B型の新規利用者から段階的に原則化。",
+ content:"短期間の作業体験などを通じたアセスメント、本人の希望・能力の整理、多機関との連携によるふり返り。",
+ flow:"市区町村・相談支援事業所・学校などから案内されます。実施事業所は地域によりまだ少数。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"始まったばかりの制度なので、運用は地域差が大きい段階です。「B型に行きたいだけなのに手続きが増えた」と感じるかもしれませんが、趣旨は『本人が選ぶ』ことを支える仕組みです。分からないときは窓口で率直に聞いて大丈夫です。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["work","talk"]},
+
+{id:"jiritsu-enjo", cat:"kunren", name:"自立生活援助",
+ one:"ひとり暮らしを始めた人の家を定期的に訪問し、困りごとがないか一緒に確認してくれる。",
+ target:"施設・グループホーム・病院などから地域でのひとり暮らしに移行した方など。標準1年（更新可）。",
+ content:"定期的な巡回訪問（月2回以上）、随時の相談対応、関係機関との連絡調整。",
+ flow:"市区町村に申請 → 支給決定 → 事業所と契約。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"「退院・退所してからが本番」を支える制度です。公共料金の払い忘れ、ゴミ出し、近所づきあい——そういう細かいつまずきを一緒に拾ってくれる伴走者です。",
+ age:["a"], type:["intel","mental","dev"], concerns:["home","talk"]},
+
+{id:"gh", cat:"kunren", name:"共同生活援助（グループホーム）",
+ one:"少人数で共同生活する住まい。世話人さんがいて、食事や生活の相談ができる。",
+ target:"障害のある方（身体障害は65歳未満に利用開始した方など）。障害支援区分は問わない類型もあります。",
+ content:"夜間・休日の相談、入浴・排せつ・食事の介護、日常生活上の援助。ひとり暮らしに近い「サテライト型」も。",
+ flow:"市区町村に申請 → 支給決定 → ホームの見学・体験入居 → 契約。",
+ cost:"原則1割負担＋家賃・食費・光熱費など実費。家賃には月1万円の補足給付（特定障害者特別給付費）があります。",
+ plain:"実家でも施設でもない、3つ目の暮らしの選択肢です。雰囲気はホームごとに本当にさまざまなので、体験入居してから決めるのが鉄則です。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["home"]},
+
+// ---------- 相談支援 ----------
+{id:"keikaku", cat:"sodan", name:"計画相談支援",
+ one:"どのサービスをどう使うかの「設計図」を、相談支援専門員が一緒に作ってくれる。",
+ target:"障害福祉サービスを申請するすべての方が対象。",
+ content:"サービス等利用計画の作成、定期的なモニタリング（ふり返りと計画の見直し）。",
+ flow:"市区町村に申請するとき、相談支援事業所を案内されます。自分で選ぶこともできます。",
+ cost:"自己負担なし（0円）。",
+ plain:"サービス利用の入口で必ず出てくる存在です。無料で使える「福祉の水先案内人」なので、遠慮なく頼ってください。相性が合わなければ事業所の変更もできます。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["talk"]},
+
+{id:"chiiki-iko", cat:"sodan", name:"地域移行支援",
+ one:"施設や精神科病院から「地域での暮らし」に戻るための準備を、専門員が伴走してくれる。",
+ target:"障害者支援施設に入所している方、精神科病院に入院している方（原則1年以上）など。",
+ content:"住まい探しの同行、外出の同行支援、体験宿泊・体験利用の調整、関係機関との調整。",
+ flow:"施設・病院の相談員か、市区町村・相談支援事業所に「退院（退所）して地域で暮らしたい」と伝えるところから。",
+ cost:"自己負担なし（0円）。",
+ plain:"「退院したいけど、住む場所も生活の段取りも分からない」——その状態から一緒に始められる制度です。長期入院からの退院支援は、僕たち精神保健福祉士の中心的な仕事のひとつです。",
+ age:["a","s"], type:["intel","mental"], concerns:["home","talk"]},
+
+{id:"chiiki-teichaku", cat:"sodan", name:"地域定着支援",
+ one:"ひとり暮らしの人に「いつでも連絡できる窓口」を確保し、緊急時にはかけつけてくれる。",
+ target:"施設・病院から地域生活に移行した方、単身で生活する障害のある方など。",
+ content:"常時の連絡体制の確保、緊急時の相談対応・訪問。",
+ flow:"市区町村・相談支援事業所に相談 → 支給決定。",
+ cost:"自己負担なし（0円）。",
+ plain:"「夜中に不安が強くなったとき、連絡できる先がある」という安心のための制度です。お守りのような使い方ができます。",
+ age:["a","s"], type:["intel","mental","dev"], concerns:["home","talk"]},
+
+// ---------- 自立支援医療 ----------
+{id:"seishin-tsuin", cat:"iryo", name:"自立支援医療（精神通院医療）",
+ one:"精神科の通院費（診察・薬・デイケア・訪問看護）の自己負担が、原則1割になる。",
+ target:"精神疾患で継続的な通院医療が必要な方（うつ病、統合失調症、発達障害、てんかんなど幅広く対象）。",
+ content:"指定した医療機関・薬局での通院医療費が3割→1割に。所得に応じて月額上限（2,500円〜20,000円）も設定。",
+ flow:"市区町村の窓口に申請（診断書が必要）→ 受給者証の交付。1年ごとに更新。",
+ cost:"申請は無料（診断書代は自己負担）。",
+ plain:"精神科通院を続けるなら最優先で検討したい制度です。診断名を問わず「継続通院が必要」なら幅広く対象になります。手帳がなくても使えます。有効期限切れに注意（更新案内が来ない自治体もあります）。",
+ age:["c","a","s"], type:["mental","dev"], concerns:["money"]},
+
+{id:"kosei-iryo", cat:"iryo", name:"自立支援医療（更生医療）", badge:true,
+ one:"体の障害を軽くするための手術・治療（人工透析、ペースメーカーなど）の負担が原則1割に。",
+ target:"18歳以上で身体障害者手帳を持っている方。障害の軽減・機能回復が見込まれる治療が対象。",
+ content:"人工透析、心臓手術（ペースメーカー等）、関節置換、抗HIV療法など指定された医療。所得に応じ月額上限あり。",
+ flow:"治療の前に市区町村へ申請（原則、事後申請は不可）→ 判定 → 受給者証交付。",
+ cost:"申請は無料。",
+ plain:"重要な注意点がひとつ：原則、治療を受ける前に申請が必要です。「手術が決まったら、まず病院のソーシャルワーカーか市区町村に相談」を合言葉にしてください。",
+ age:["a","s"], type:["body"], concerns:["money"]},
+
+{id:"ikusei-iryo", cat:"iryo", name:"自立支援医療（育成医療）",
+ one:"18歳未満の子どもの、障害を軽くするための治療費の負担が原則1割に。",
+ target:"身体に障害のある18歳未満の児童で、治療により改善が見込まれる方。",
+ content:"先天性の心疾患の手術、口唇口蓋裂の治療、聴覚障害の手術など。所得に応じ月額上限あり。",
+ flow:"治療前に市区町村へ申請 → 受給者証交付。",
+ cost:"申請は無料。",
+ plain:"お子さんの手術が決まって費用が不安なとき、まず病院の医療ソーシャルワーカーに「育成医療は使えますか」と聞いてみてください。高額療養費との併用で負担をさらに抑えられる場合があります。",
+ age:["c"], type:["body"], concerns:["money","child"]},
+
+// ---------- 補装具 ----------
+{id:"hosogu", cat:"hosogu", name:"補装具費支給制度", badge:true,
+ one:"車いす、義手・義足、装具、補聴器などの購入・修理費用のほとんどを負担してくれる。",
+ target:"身体障害者手帳を持つ方、難病の方など（種目ごとに対象が異なる）。",
+ content:"義肢、装具、車いす、電動車いす、補聴器、視覚障害者安全つえ、重度障害者用意思伝達装置など。購入・借受け・修理。",
+ flow:"購入する前に市区町村へ申請 → 判定（更生相談所など）→ 支給決定 → 業者に発注。",
+ cost:"原則1割負担（世帯所得に応じ月額上限37,200円）。",
+ plain:"ここも順番が命です：買ってからの申請は原則認められません。「業者に見積もりをもらう→市区町村に申請→決定が出てから発注」。この流れだけ覚えておいてください。",
+ age:["c","a","s"], type:["body","nanbyo"], concerns:["tool","money"]},
+
+// ---------- 地域生活支援事業 ----------
+{id:"ido-shien", cat:"chiiki", name:"移動支援", badge:true,
+ one:"ひとりで外出がむずかしい人に、ガイドヘルパーが付き添ってくれる（市区町村事業）。",
+ target:"屋外での移動が困難な障害のある方。対象・支給時間は市区町村ごとに大きく異なります。",
+ content:"社会生活上必要な外出、余暇活動などの外出支援。通勤・通学に使えるかは自治体次第。",
+ flow:"市区町村の障害福祉窓口に申請。",
+ cost:"市区町村により異なる（1割負担のところが多い）。",
+ plain:"同行援護（視覚障害）・行動援護（行動障害）にあてはまらない外出支援の受け皿です。「隣の市では使えたのにうちの市では対象外」が普通に起きる、自治体差の大きい制度の代表格です。",
+ age:["c","a","s"], type:["body","intel","mental","dev"], concerns:["move"]},
+
+{id:"nichijo-yogu", cat:"chiiki", name:"日常生活用具給付等事業",
+ one:"ストーマ装具、特殊寝台、入浴補助用具など、暮らしの道具の費用を助成（市区町村事業）。",
+ target:"在宅の障害のある方など。品目ごとに対象・基準額が決まっています。",
+ content:"介護・訓練支援用具、自立生活支援用具、在宅療養等支援用具、情報・意思疎通支援用具、排せつ管理支援用具、住宅改修費。",
+ flow:"購入前に市区町村へ申請 → 決定後に購入。",
+ cost:"原則1割負担（自治体による）。",
+ plain:"補装具（体に装着するもの）と対になる、「暮らしの道具」の制度です。ここも購入前の申請が原則。品目リストは自治体のホームページに載っています。",
+ age:["c","a","s"], type:["body","intel","nanbyo"], concerns:["tool","money"]},
+
+{id:"ishisotsu", cat:"chiiki", name:"意思疎通支援事業",
+ one:"手話通訳者や要約筆記者を、病院や役所などに無料で派遣してくれる（市区町村事業）。",
+ target:"聴覚・言語機能などの障害により意思疎通に支援が必要な方。",
+ content:"手話通訳者・要約筆記者の派遣、手話通訳者の設置など。",
+ flow:"市区町村の窓口に登録・派遣依頼。",
+ cost:"多くの自治体で無料。",
+ plain:"「病院での説明を正確に理解したい」場面で特に重要です。派遣依頼は数日前までに必要なことが多いので、予定が決まったら早めの連絡を。",
+ age:["c","a","s"], type:["body"], concerns:["talk","help"]},
+
+{id:"nitchu-ichiji", cat:"chiiki", name:"日中一時支援",
+ one:"家族が用事のあるとき、日中のあいだ施設で見守り・活動の場を提供（市区町村事業）。",
+ target:"日中の見守りが必要な障害のある方・障害児。自治体により対象が異なります。",
+ content:"日中の一時的な活動の場の提供、見守り、社会適応のための訓練など。",
+ flow:"市区町村に申請 → 登録事業所を利用。",
+ cost:"自治体により異なる。",
+ plain:"ショートステイの「泊まらない版」です。放課後等デイサービスの対象時間外や、学校の長期休み中の預け先としてもよく使われます。",
+ age:["c","a"], type:["body","intel","mental","dev"], concerns:["day","help","child"]},
+
+{id:"chiiki-katsudo", cat:"chiiki", name:"地域活動支援センター",
+ one:"創作活動や交流ができる、通所手続きがゆるやかな「地域の居場所」。",
+ target:"障害のある方。利用のハードルが低く、受給者証なしで使える type もあります。",
+ content:"創作的活動・生産活動の機会の提供、社会との交流の促進、相談。Ⅰ型は精神保健福祉士等の専門職を配置。",
+ flow:"直接センターに問い合わせ・見学から始められることが多いです。",
+ cost:"無料〜低額（自治体・施設による）。",
+ plain:"「B型はまだしんどい、でも家にずっといるのもつらい」——その間を埋めてくれる場所です。週1回、お茶を飲みに行くだけの使い方も立派な利用です。",
+ age:["a","s"], type:["body","intel","mental","dev"], concerns:["day","talk"]},
+
+{id:"seinen-koken", cat:"chiiki", name:"成年後見制度利用支援事業",
+ one:"成年後見制度を使いたいけど費用が出せないとき、申立費用や報酬を助成（市区町村事業）。",
+ target:"成年後見制度の利用が必要だが、費用負担が困難な方（親族等による申立てが難しい場合の市町村長申立ても）。",
+ content:"申立費用（鑑定費用含む）・後見人等報酬の助成。",
+ flow:"市区町村の障害福祉窓口・地域包括支援センター・社会福祉協議会に相談。",
+ cost:"助成制度そのものは無料で相談できます。",
+ plain:"お金の管理や契約がひとりでは難しい方を法律的に守る成年後見制度の、「入口のお金」を支える仕組みです。まずは社協の権利擁護センターに相談すると全体像を教えてもらえます。",
+ age:["a","s"], type:["intel","mental"], concerns:["money","talk"]},
+
+{id:"kikan-sodan", cat:"chiiki", name:"基幹相談支援センター",
+ one:"「どこに相談したらいいか分からない」ときの、地域の総合相談窓口。",
+ target:"障害のある方・家族・支援者。誰でも無料で相談できます。",
+ content:"総合相談・専門相談、権利擁護・虐待防止、地域の相談支援体制の強化など。",
+ flow:"電話・来所で直接相談できます。市区町村のホームページで場所を確認してください。",
+ cost:"無料。",
+ plain:"迷ったらここ、と覚えてください。制度名が分からなくても、話がまとまっていなくても大丈夫です。「何に困っているか分からない」も、れっきとした相談です。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["talk"]},
+
+// ---------- 障害児支援（児童福祉法） ----------
+{id:"jido-hattatsu", cat:"jido", name:"児童発達支援",
+ one:"小学校に上がる前の子どもが通い、遊びを通して発達を支援してもらえる場所。",
+ target:"障害のある未就学児（手帳がなくても、支援の必要性が認められれば利用できます）。",
+ content:"日常生活の基本的動作の指導、知識技能の付与、集団生活への適応訓練。児童発達支援センターと事業所があります。",
+ flow:"市区町村に申請 → 通所受給者証の交付 → 事業所と契約。",
+ cost:"原則1割負担（月額上限あり）。3歳〜就学前は幼児教育・保育の無償化の対象で0円。",
+ plain:"「発達がゆっくりかも」と感じた段階で、診断や手帳がなくても相談・利用を始められます。早く始めることは「障害と決めつけること」ではなく、その子に合った関わり方を早く見つけることです。",
+ age:["c"], type:["body","intel","dev"], concerns:["child"]},
+
+{id:"hoso-day", cat:"jido", name:"放課後等デイサービス",
+ one:"学校のあとや長期休みに通える、障害のある子のための放課後の居場所。",
+ target:"就学中（小・中・高など）の障害のある児童。",
+ content:"生活能力向上のための訓練、社会との交流促進、居場所の提供。",
+ flow:"市区町村に申請 → 通所受給者証 → 事業所と契約。",
+ cost:"原則1割負担（月額上限：非課税世帯0円、一般世帯4,600円など）。",
+ plain:"事業所ごとのカラーが本当に多様です（学習支援型、運動型、預かり中心…）。お子さんに合うかは通ってみないと分からない部分もあるので、複数見学・体験がおすすめです。",
+ age:["c"], type:["body","intel","dev","mental"], concerns:["child","day"]},
+
+{id:"hoikusho-homon", cat:"jido", name:"保育所等訪問支援",
+ one:"専門スタッフが保育園や学校を訪ね、その子が集団になじめるよう先生たちと一緒に考える。",
+ target:"保育所・幼稚園・小学校などに通う障害のある児童。",
+ content:"訪問先での本人への直接支援と、先生など職員への助言（間接支援）。",
+ flow:"市区町村に申請 → 通所受給者証 → 事業所と契約。保護者からの申請が起点です。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"「園や学校での様子が心配だけど、親は中に入れない」——その壁を越えて専門職が中に入れる、貴重な制度です。園・学校側との調整が必要なので、相談支援専門員に間に入ってもらうとスムーズです。",
+ age:["c"], type:["intel","dev","body"], concerns:["child"]},
+
+{id:"kyotaku-homon-jido", cat:"jido", name:"居宅訪問型児童発達支援",
+ one:"重い障害などで外出がむずかしい子どもの家に、スタッフが来て発達支援をしてくれる。",
+ target:"重度の障害等により、児童発達支援などに通うことが著しく困難な障害児。",
+ content:"居宅を訪問しての日常生活動作の指導、知識技能の付与など。",
+ flow:"市区町村に申請 → 通所受給者証 → 事業所と契約。",
+ cost:"原則1割負担（月額上限あり）。",
+ plain:"医療的ケア児のご家庭などで「通いたくても通えない」場合の選択肢です。実施事業所が少ない地域もあるため、まずは市区町村か相談支援事業所に確認を。",
+ age:["c"], type:["body","intel"], concerns:["child","help"]},
+
+{id:"jido-nyusho", cat:"jido", name:"障害児入所支援",
+ one:"施設に入所して、保護と日常生活の支援・訓練を受けられる（福祉型・医療型）。",
+ target:"家庭での養育が難しい状況にある障害児など。",
+ content:"福祉型：保護、日常生活の指導、知識技能の付与。医療型：それに加えて治療。",
+ flow:"児童相談所が窓口です（通所系と違い、市区町村ではありません）。",
+ cost:"世帯の所得に応じた負担。",
+ plain:"窓口が児童相談所という点だけ、他の子ども向けサービスと違うので注意してください。家庭の事情も含めて相談できます。",
+ age:["c"], type:["body","intel","dev"], concerns:["child","home"]},
+
+{id:"jido-sodan", cat:"jido", name:"障害児相談支援",
+ one:"子ども向けサービスをどう使うかの計画を、専門員が一緒に作ってくれる。",
+ target:"障害児通所支援を申請する児童の保護者。",
+ content:"障害児支援利用計画の作成、モニタリング。",
+ flow:"市区町村に申請するとき案内されます（セルフプランを選ぶ地域・家庭もあります）。",
+ cost:"自己負担なし（0円）。",
+ plain:"大人の計画相談支援の子ども版です。園・学校・事業所・家庭の間をつないでくれる調整役として、頼れる専門員に出会えると育児の負担感が変わります。",
+ age:["c"], type:["body","intel","mental","dev","nanbyo"], concerns:["child","talk"]},
+];
+
+// =====================================================
+// つかうまでの道のり（フローチャート）
+// =====================================================
+const FT = {
+kaigo: [
+ {t:"相談する", p:"市区町村の障害福祉窓口・基幹相談支援センター・相談支援事業所へ。制度名が言えなくても「介護の手が足りない」でOK。"},
+ {t:"申請する", p:"市区町村の窓口で利用申請。家族・支援者の同行や、申請の代行の相談もできます。"},
+ {t:"認定調査を受ける", p:"調査員が心身の状況を80項目で聞き取ります。※「いちばん調子の悪い日」を基準に、ありのままを伝えるのがコツです。"},
+ {t:"障害支援区分が決まる", p:"審査会を経て区分（1〜6）が認定されます。申請から1〜2か月が目安。"},
+ {t:"計画案を出す", p:"相談支援専門員と「サービス等利用計画案」を作成（自分で作るセルフプランも可）。"},
+ {t:"支給決定・受給者証が届く", p:"「障害福祉サービス受給者証」が交付されます。"},
+ {t:"事業所を見学して契約 → 利用開始", p:"見学・体験ができます。合わなければ事業所の変更もできます。"},
+],
+kunren: [
+ {t:"相談する", p:"市区町村・相談支援事業所のほか、就労系なら通院先の支援員やハローワークからでもOK。"},
+ {t:"申請する", p:"市区町村の窓口で利用申請。"},
+ {t:"聞き取り調査", p:"訓練等給付では障害支援区分の認定は原則不要。「暫定支給決定」で試しに使ってから本利用を決められる場合があります。"},
+ {t:"計画案を出す", p:"相談支援専門員と作成（セルフプラン可）。"},
+ {t:"支給決定・受給者証が届く", p:"審査に1〜2か月かかることがあります。"},
+ {t:"見学・体験して契約 → 利用開始", p:"事業所ごとの差が大きい分野です。2〜3か所比べるのがおすすめ。"},
+],
+chiiki: [
+ {t:"市区町村の窓口に相談", p:"地域生活支援事業は市区町村ごとの事業。事業の有無・対象・料金がお住まいの自治体で異なります。"},
+ {t:"申請する", p:"必要書類（手帳の写しなど）は自治体ホームページで事前確認を。"},
+ {t:"決定通知が届く", p:"目安の期間も窓口で聞いておくと安心です。"},
+ {t:"登録事業所と契約 → 利用開始", p:"利用できる事業所の一覧は窓口でもらえます。"},
+],
+jido: [
+ {t:"相談する", p:"市区町村の障害福祉・子ども窓口、児童発達支援センターへ。※診断や手帳がなくても相談できます。"},
+ {t:"申請する", p:"通所支援の利用申請をします。"},
+ {t:"調査・ヒアリング", p:"お子さんの状況の聞き取り（おとなの区分認定とは別のしくみです）。"},
+ {t:"障害児支援利用計画案を出す", p:"障害児相談支援の専門員と作成（セルフプラン可）。"},
+ {t:"通所受給者証が届く", p:"申請から1〜2か月が目安。"},
+ {t:"事業所を見学して契約 → 利用開始", p:"複数見学・体験がおすすめ。人気の事業所は待機があることも。"},
+],
+};
+const SVC_FLOWS = {
+doko: [
+ {t:"相談する", p:"市区町村の障害福祉窓口・相談支援事業所へ。"},
+ {t:"申請する", p:"市区町村の窓口で利用申請。"},
+ {t:"アセスメントを受ける", p:"同行援護は障害支援区分ではなく、専用のアセスメント票（視力・移動の状況など）で判定します。"},
+ {t:"計画案 → 支給決定・受給者証", p:"相談支援専門員と計画案を作成し、受給者証が交付されます。"},
+ {t:"事業所と契約 → 利用開始", p:"外出予定に合わせた使い方を事業所と相談できます。"},
+],
+"seishin-tsuin": [
+ {t:"主治医に診断書を依頼", p:"通院中の医療機関で「自立支援医療（精神通院）用の診断書」をお願いします。文書料は数千円（自治体によって助成がある場合も）。"},
+ {t:"市区町村の窓口に申請", p:"診断書・健康保険の情報・マイナンバーの分かるものなど。持ち物は自治体ホームページで事前確認を。"},
+ {t:"受給者証が届く（2〜3か月）", p:"多くの自治体で申請日にさかのぼって適用されます。届くまでの領収書は保管を（払い戻しに使える場合があります）。"},
+ {t:"病院・薬局の窓口で提示", p:"使えるのは申請時に指定した医療機関・薬局だけ。転院や薬局の変更は「変更届」が必要です。"},
+ {t:"1年ごとに更新", p:"期限の3か月前から手続きできます。更新案内が来ない自治体もあるので、有効期限は下の「予定」に登録しておくと安全です。"},
+],
+"kosei-iryo": [
+ {t:"主治医に「更生医療の対象か」を確認", p:"あわせて、その病院が指定自立支援医療機関かも確認します。"},
+ {t:"治療の前に市区町村へ申請", p:"※原則、治療後の申請は認められません。手術・透析が決まったら、まず病院の医療ソーシャルワーカーへ。"},
+ {t:"判定 → 受給者証が届く", p:"更生相談所での判定があります。"},
+ {t:"治療開始", p:"窓口での支払いが原則1割（月額上限あり）になります。"},
+],
+"ikusei-iryo": [
+ {t:"主治医に「育成医療の対象か」を確認", p:"病院の医療ソーシャルワーカーに聞くとスムーズです。"},
+ {t:"治療の前に市区町村へ申請", p:"※原則、治療後の申請は認められません。"},
+ {t:"受給者証が届く", p:""},
+ {t:"治療開始", p:"高額療養費との併用で負担をさらに抑えられる場合があります。"},
+],
+hosogu: [
+ {t:"身体障害者手帳を確認", p:"手帳が前提の種目が多いです（難病の方は対象種目か確認を）。手帳がなければ先に手帳の申請から。"},
+ {t:"業者に相談して見積書をもらう", p:"補装具業者・病院のリハビリ科・更生相談所で相談できます。"},
+ {t:"購入前に市区町村へ申請", p:"※先に買ってしまうと原則支給されません。ここがいちばんの注意点です。"},
+ {t:"判定を受ける", p:"更生相談所の判定（書類判定または来所判定）があります。"},
+ {t:"支給決定 → 業者に発注", p:"決定が出てから発注、の順番を守ってください。"},
+ {t:"完成・適合確認して受け取り", p:"体に合わないときは調整してもらえます。"},
+],
+keikaku: [
+ {t:"窓口で「計画相談をお願いしたい」と伝える", p:"市区町村の障害福祉窓口で、相談支援事業所の一覧をもらえます。"},
+ {t:"事業所に連絡する", p:"空きがない事業所もあるので、複数あたってOK。見つからないときは窓口に再相談を。"},
+ {t:"契約して面談 → 計画案の作成", p:"自己負担は0円。相性が合わなければ事業所の変更もできます。"},
+],
+"chiiki-iko": [
+ {t:"「退院（退所）して暮らしたい」と伝える", p:"病院の精神保健福祉士（相談員）・施設の支援員へ。市区町村や保健所からでもOKです。"},
+ {t:"相談支援事業所と面談", p:"地域移行支援を行う事業所とつながります。"},
+ {t:"申請 → 支給決定", p:"自己負担は0円です。"},
+ {t:"段階的に準備を進める", p:"外出同行、住まい探し、体験宿泊…あなたのペースで進められます。"},
+],
+"chiiki-teichaku": [
+ {t:"相談支援事業所・市区町村に相談", p:"ひとり暮らしへの移行時に、地域移行支援とセットで案内されることも多いです。"},
+ {t:"申請 → 支給決定", p:"自己負担は0円です。"},
+ {t:"連絡体制を一緒に決める", p:"夜間・緊急時にどこへ連絡するかを取り決めて、お守りとして持っておけます。"},
+],
+"kikan-sodan": [
+ {t:"場所と連絡先を調べる", p:"「（市区町村名）　基幹相談支援センター」で検索するか、市区町村の代表電話で聞けます。"},
+ {t:"電話または来所で相談", p:"予約が必要かだけ確認を。制度名が分からなくても、話がまとまっていなくても大丈夫です。"},
+],
+sentaku: [
+ {t:"働き方を考え始めたら相談", p:"市区町村の窓口・相談支援専門員・（在学中なら）学校の進路担当へ。"},
+ {t:"実施事業所でアセスメント", p:"短期間の作業体験などを通して、得意・苦手・希望を一緒に整理します。"},
+ {t:"結果をふり返る", p:"本人・家族・支援者で結果を共有してふり返ります。"},
+ {t:"進み先を選ぶ", p:"A型・B型・一般就労など、納得のいく選択につなげます。"},
+],
+"a-gata": [
+ {t:"求人を探す・相談する", p:"ハローワーク（専門援助部門）や事業所の直接募集から。市区町村・支援機関経由でもOK。"},
+ {t:"見学・面接", p:"仕事内容・支援体制・平均月収は契約前に必ず確認を。"},
+ {t:"市区町村に利用申請", p:"A型は「雇用契約」と「福祉サービス利用」の両方の手続きが必要です。"},
+ {t:"支給決定・受給者証", p:""},
+ {t:"雇用契約を結んで利用開始", p:"労働条件通知書は必ず受け取って保管してください。"},
+],
+"b-gata": [
+ {t:"相談する", p:"市区町村の窓口・相談支援事業所・通院先の支援員など、どこからでも。"},
+ {t:"就労選択支援の案内があることも", p:"新しく利用する方から段階的に、事前のアセスメント（就労選択支援）が原則になっています。趣旨は「本人が選ぶ」ための整理です。"},
+ {t:"市区町村に申請 → 計画案", p:"相談支援専門員と計画案を作成します。"},
+ {t:"支給決定・受給者証が届く", p:""},
+ {t:"見学・体験して契約 → 利用開始", p:"週1日・1日2時間からなど、無理のない通い方を相談できます。"},
+],
+"nichijo-yogu": [
+ {t:"市区町村の窓口に相談", p:"給付品目のリストは自治体ホームページに載っています。"},
+ {t:"購入前に申請", p:"※先に買うと対象外になるのが原則です。"},
+ {t:"決定 → 給付・購入", p:"取扱業者の指定がある自治体もあります。"},
+],
+"chiiki-katsudo": [
+ {t:"センターに直接問い合わせ・見学", p:"受給者証なしで利用できる型もあります。まず雰囲気を見に行くだけでOK。"},
+ {t:"利用登録して通いはじめる", p:"週1回・お茶を飲みに行くだけの使い方も立派な利用です。"},
+],
+"seinen-koken": [
+ {t:"権利擁護の窓口に相談", p:"社会福祉協議会の権利擁護センター・市区町村・地域包括支援センターで全体像を教えてもらえます。"},
+ {t:"成年後見制度の申立て準備", p:"申立て先は家庭裁判所です。書類作成の支援も受けられます。"},
+ {t:"費用助成を申請", p:"申立費用や後見人報酬の助成（この事業）を市区町村に申請します。"},
+],
+"jido-nyusho": [
+ {t:"児童相談所に相談", p:"※通所系と違い、窓口は市区町村ではなく児童相談所です。家庭の事情も含めて相談できます。"},
+ {t:"調査・判定", p:"お子さんと家庭の状況を確認します。"},
+ {t:"入所決定・契約", p:"福祉型・医療型のどちらが合うかも一緒に検討します。"},
+],
+"jido-sodan": [
+ {t:"窓口で事業所リストをもらう", p:"通所支援の申請時に案内されます。"},
+ {t:"事業所に連絡・契約", p:"自己負担は0円です。"},
+ {t:"計画案づくり → 定期的なふり返り", p:"園・学校・事業所・家庭の調整役になってくれます。"},
+],
+};
+const CAT_FLOW = {kaigo:"kaigo", kunren:"kunren", chiiki:"chiiki", jido:"jido"};
+function getFlow(s){
+  if (SVC_FLOWS[s.id]) return SVC_FLOWS[s.id];
+  return FT[CAT_FLOW[s.cat]] || FT.kunren;
+}
+
+// =====================================================
+// つかうと、どう変わる？（未来の提示）
+// =====================================================
+const MIRAI = {
+kyotaku:"部屋と食事が回りはじめ、通院や仕事に使う体力を残せるようになります。「家事ができない自分を責める時間」が減ります。",
+"judo-homon":"施設ではなく自宅で、自分のペースの一日を組み立てられるように。「ひとり暮らし」という選択肢が現実になります。",
+doko:"「誰かの予定が空くのを待つ外出」から「自分が行きたい日に出かける生活」へ。代読・代筆で情報の格差も縮まります。",
+kodo:"「外出＝家族総出の一大イベント」が、ふつうの予定に変わります。家族が休める時間も生まれます。",
+hokatsu:"複数の事業所と個別にやり取りする負担が減り、支援の抜け漏れをひとつの計画でカバーできます。",
+tanki:"介護する家族が「倒れる前に休める」ように。緊急時の預け先がある安心は、日常の余裕に変わります。",
+ryoyo:"医療の安心と生活の支援を同じ場所で受けられ、家族の医療的ケアの負担が大きく軽くなります。",
+"seikatsu-kaigo":"平日に通う場所ができて生活リズムが整い、家以外の人間関係と役割が生まれます。",
+shisetsu:"24時間の支援体制の中で、本人も家族も「夜どうしよう」の不安から解放されます。",
+"kino-kunren":"退院直後のいちばん不安な時期に専門職の伴走がつき、「家での暮らし」への着地がなめらかになります。",
+"seikatsu-kunren":"生活リズム・家事・金銭管理が少しずつ手の内に入り、「次の一歩」（就労やひとり暮らし）を考える土台ができます。",
+iko:"ひとりの就活とちがい、訓練→実習→応募→定着まで伴走者つき。「働けるか不安」が「試しながら確かめる」に変わります。",
+"a-gata":"配慮のある環境で、雇用契約と給料のある「働く自分」を取り戻せます。一般就労への足がかりにもなります。",
+"b-gata":"週1日・2時間からでも「行く場所と役割」ができ、生活リズムと社会とのつながりが戻ってきます。",
+teichaku:"職場に直接言いにくいことを、間に入って調整してもらえます。「就職したあと、ひとりで抱える」がなくなります。",
+sentaku:"自分の得意・苦手が言葉になり、「なんとなく選ぶ」ではなく納得して働き方を選べるようになります。",
+"jiritsu-enjo":"ひとり暮らしの細かいつまずきを一緒に拾ってもらえるので、退院・退所後の孤立を防げます。",
+gh:"実家でも施設でもない「3つ目の暮らしの場」ができ、家族と適度な距離を保ちながら自分の生活を作れます。",
+keikaku:"制度の交通整理を専門家が無料でしてくれるので、「自分で全部調べて決める」重さから解放されます。",
+"chiiki-iko":"「退院したい」という気持ちが具体的な段取りに変わり、住まい探しから外出練習まで一緒に進められます。",
+"chiiki-teichaku":"夜中に不安になっても「連絡できる先がある」。その安心が、地域での暮らしを続ける土台になります。",
+"seishin-tsuin":"通院・薬・訪問看護の自己負担が約3分の1になり、「お金が理由で通院をやめる」リスクを減らせます。",
+"kosei-iryo":"高額になりがちな手術・透析の負担が大きく軽くなり、費用を理由に治療をあきらめずにすみます。",
+"ikusei-iryo":"お子さんの治療費の見通しが立ち、「手術を受けさせられるだろうか」という不安を減らせます。",
+hosogu:"体に合った道具が手に入ることで、移動・聞こえ・意思表示など「できること」の範囲そのものが広がります。",
+"ido-shien":"行きたい場所に行ける日が増え、生活圏が家の中から地域へ広がります。",
+"nichijo-yogu":"毎月の消耗品や設備の負担が軽くなり、在宅での生活を続けるハードルが下がります。",
+ishisotsu:"病院や役所での説明を正確に理解でき、「わからないままサインする」場面がなくなります。",
+"nitchu-ichiji":"学校や日中活動のすき間の時間が埋まり、家族が仕事や休息の時間を確保できます。",
+"chiiki-katsudo":"「B型はまだしんどい」時期でも、週1回お茶を飲みに行ける居場所ができます。",
+"seinen-koken":"お金や契約の管理を法律的に守ってもらえ、悪質商法などのリスクから本人を守れます。",
+"kikan-sodan":"「どこに相談すればいいか」を探し回る消耗がなくなり、最初の一歩がここで完結します。",
+"jido-hattatsu":"その子に合った関わり方が早くわかり、親子とも「叱る・叱られる」の悪循環から抜けやすくなります。",
+"hoso-day":"放課後の居場所ができ、お子さんは経験の幅が、家族は仕事や休息の時間が広がります。",
+"hoikusho-homon":"園や学校の先生と専門職が直接つながり、「家からは見えない場面」に支援が届くようになります。",
+"kyotaku-homon-jido":"通えなくても発達支援が受けられ、「何もしてあげられない」という焦りが、具体的な関わりに変わります。",
+"jido-nyusho":"家庭の状況が厳しい時期にも、お子さんの生活と発達を守る体制を確保できます。",
+"jido-sodan":"園・学校・事業所・家庭の調整役ができ、保護者がひとりで背負う連絡・調整が減ります。",
+};
+
+// =====================================================
+// じもと検索（自治体ごとに差がある制度の入口）
+// =====================================================
+const CITY_ITEMS = [
+ {n:"重度心身障害者医療費助成", w:"手帳所持者の医療費自己負担を助成。対象等級・所得制限が自治体で大きく違います。", q:"重度心身障害者医療費助成"},
+ {n:"心身障害者福祉手当（自治体独自の手当）", w:"国の手当とは別に、市区町村独自の手当がある場合があります。", q:"障害者 福祉手当"},
+ {n:"タクシー券・燃料費助成", w:"移動が困難な方への交通費助成。枚数・対象等級は自治体ごと。", q:"障害者 タクシー券 助成"},
+ {n:"移動支援の対象範囲", w:"通学・通勤に使えるかなど、自治体差がいちばん大きい分野のひとつ。", q:"移動支援事業"},
+ {n:"日常生活用具の品目リスト", w:"給付される品目・基準額は自治体ごとのリストで決まっています。", q:"日常生活用具 給付"},
+ {n:"住宅改修費の助成", w:"手すり設置・段差解消など。介護保険との使い分けも窓口で確認を。", q:"障害者 住宅改修 助成"},
+ {n:"水道・下水道料金の減免", w:"手帳の等級によって減免がある自治体があります。", q:"水道料金 減免 障害者"},
+ {n:"紙おむつ等の給付", w:"在宅の方向けの消耗品支給。", q:"紙おむつ 給付 障害者"},
+ {n:"配食サービス", w:"見守りを兼ねた食事の配達。", q:"障害者 配食サービス"},
+ {n:"緊急通報システム", w:"ひとり暮らしの方向けの緊急ボタン設置。", q:"緊急通報システム 障害者"},
+];
+
+// =====================================================
+// 教材：全体地図・基本の流れ・キーワード
+// =====================================================
+const LAW_TREE = [
+ {title:"自立支援給付（全国共通のしくみ）", desc:"国の法律で内容が決まっている、全国どこでも共通のサービス群です。", groups:[
+   {cat:"kaigo", desc:"介護の支援を受けるサービス。障害支援区分の認定が必要です。"},
+   {cat:"kunren", desc:"訓練や就労の支援を受けるサービス。区分認定は原則不要です。"},
+   {cat:"sodan", desc:"サービス利用や地域生活を組み立てる相談の専門サービス。自己負担0円。"},
+   {cat:"iryo", desc:"医療費の自己負担を軽くする制度。"},
+   {cat:"hosogu", desc:"体の機能を補う道具の費用を支給する制度。"},
+ ]},
+ {title:"地域生活支援事業（市区町村ごとのしくみ）", desc:"市区町村が地域の実情に合わせて実施します。内容・対象・料金の地域差が大きいのが特徴です。「じもと検索」も活用してください。", groups:[
+   {cat:"chiiki", desc:"移動支援や日常生活用具など、暮らしに密着した事業。"},
+ ]},
+ {title:"障害児支援（児童福祉法）", desc:"18歳未満の子ども向けサービスは、総合支援法ではなく児童福祉法に位置づけられています。あわせて知っておくと便利です。", groups:[
+   {cat:"jido", desc:"通所・訪問・入所の支援と、子ども版の計画相談。"},
+ ]},
+];
+const FLOW = [
+ {t:"相談する", p:"市区町村の障害福祉窓口・基幹相談支援センター・相談支援事業所のどこからでもOK。制度名が分からなくても大丈夫です。"},
+ {t:"申請する", p:"市区町村に利用申請。本人が難しければ家族・支援者の同行や代行の相談もできます。"},
+ {t:"認定調査を受ける", p:"調査員が心身の状況を80項目で聞き取ります。介護給付を希望する場合は「障害支援区分」（1〜6）が認定されます。"},
+ {t:"計画案をつくる", p:"相談支援専門員と「サービス等利用計画案」を作成（自分で作るセルフプランも可）。"},
+ {t:"支給決定・受給者証", p:"市区町村が支給を決定し、「障害福祉サービス受給者証」が交付されます。"},
+ {t:"事業所と契約して利用開始", p:"見学・体験をしてから契約できます。合わなければ変更もできます。利用しながら定期的に計画を見直します（モニタリング）。"},
+];
+const KEYWORDS = [
+ {t:"障害支援区分", p:"介護の必要度を1〜6で表す「ものさし」です（6がもっとも支援が必要）。介護給付の利用に必要ですが、就労系など訓練等給付には原則不要。数字はその人の価値ではなく、必要な支援量の目安です。"},
+ {t:"利用者負担（応能負担）", p:"かかった費用の1割が原則ですが、実際は世帯の所得に応じた月額上限で頭打ちになります。生活保護・住民税非課税世帯は0円。利用者の多くが負担0円で利用しています。"},
+ {t:"サービス等利用計画", p:"「どのサービスを・どれくらい・何のために使うか」の設計図。相談支援専門員が無料で作成してくれます。本人・家族が作る「セルフプラン」も認められています。"},
+ {t:"65歳の壁（介護保険優先原則）", p:"65歳になると、同じ内容のサービスは介護保険が優先されるルールがあります。ただし一律に切り替わるわけではなく、障害福祉固有のサービス（同行援護・就労系など）は使い続けられ、負担を軽くするしくみもあります。65歳が近づいたら早めに窓口へ相談を。"},
+ {t:"受給者証と手帳のちがい", p:"障害者手帳（身体・療育・精神）は「障害があることの証明」、受給者証は「このサービスを使えることの証明」。別物です。手帳がなくても使えるサービスもあります（自立支援医療、児童発達支援など）。"},
+];
+
+// =====================================================
+// 完全版 拡張データ①：くらし・年金手当・医療
+// =====================================================
+Object.assign(CATS, {
+  safety:{label:"くらしのセーフティネット", cls:"safety"},
+  money2:{label:"年金・手当", cls:"money2"},
+  medical2:{label:"医療のささえ", cls:"medical2"},
+  techo:{label:"手帳", cls:"techo"},
+  work2:{label:"はたらく応援", cls:"work2"},
+  kourei:{label:"介護保険・高齢者福祉", cls:"kourei"},
+  kodomo:{label:"子ども・家庭", cls:"kodomo"},
+});
+
+SERVICES.push(
+// ---------- くらしのセーフティネット ----------
+{id:"seikatsu-hogo", cat:"safety", name:"生活保護", badge:true,
+ one:"収入が国の定める最低生活費に届かないとき、その差額を保障する最後のセーフティネット。医療費・介護費も原則自己負担なし。",
+ target:"世帯の収入・資産が最低生活費を下回る方。持ち家や車があっても、状況により利用できる場合があります。",
+ content:"生活扶助（食費・光熱費）、住宅扶助（家賃）、医療扶助、介護扶助、教育扶助など8種類の扶助。",
+ cost:"給付型（返済不要）。",
+ plain:"「若いから」「働けるから」で門前払いされる制度ではありません。要件は収入と資産です。窓口で「相談」だけで帰されそうになったら、「申請します」と明言してください。申請は国民の権利です。親族への連絡（扶養照会）は、DVや長年の絶縁などの事情があれば省略を相談できます。所持金が尽きる前に、早めに動くほど立て直しは楽になります。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money","home","talk"]},
+
+{id:"jiritsu-sodan", cat:"safety", name:"生活困窮者自立支援（自立相談支援）",
+ one:"「生活が苦しいけど、どこに相談すればいいか分からない」の最初の窓口。専任の支援員がつく。",
+ target:"経済的な困りごとを抱えている方。失業・減収・ひきこもり・家計の悩みなど幅広く対象。",
+ content:"相談支援とプラン作成、家計改善支援、就労準備支援。住居確保給付金の申請窓口もここ。",
+ cost:"無料。",
+ plain:"生活保護の「一歩手前」を支えるために作られた制度で、全国の自治体に窓口があります。「（市区町村名）自立相談支援」で検索すると出てきます。話を聞いた結果、生活保護が必要そうならそのまま橋渡しもしてくれます。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money","talk","work"]},
+
+{id:"jukyo-kakuho", cat:"safety", name:"住居確保給付金",
+ one:"離職や減収で家賃が払えないとき、自治体が家賃を大家さんに直接支払ってくれる。",
+ target:"離職・廃業から2年以内、または同程度まで収入が減った方（収入・資産の要件あり）。",
+ content:"原則3か月（延長で最長9か月）、家賃相当額を自治体から貸主へ直接支給。求職活動の要件あり。",
+ cost:"給付型（返済不要）。",
+ plain:"「滞納してから」ではなく「滞納しそう」の段階で使うのがいちばん効きます。窓口は自立相談支援機関。住まいを失うと立て直しの難易度が一気に上がるので、家賃の不安はここで早めに止めましょう。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["home","money"]},
+
+{id:"fukushi-shikin", cat:"safety", name:"生活福祉資金貸付（社会福祉協議会）",
+ one:"低所得世帯・障害のある方のいる世帯などが、無利子〜低利子で借りられる公的な貸付。",
+ target:"低所得世帯、障害者手帳のある方のいる世帯、高齢者世帯など。",
+ content:"総合支援資金（生活再建）、緊急小口資金（緊急かつ一時的な資金）、教育支援資金、福祉資金など。",
+ cost:"無利子〜年1.5%程度（種類・保証人の有無による）。",
+ plain:"消費者金融に手を出す前に、必ずここを確認してください。窓口は社会福祉協議会（社協）です。審査に時間がかかるので、今週のお金に困っている場合は「緊急小口資金」の相談を。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money"]},
+
+{id:"nichijo-jiritsu", cat:"safety", name:"日常生活自立支援事業（社協）",
+ one:"お金の管理や大事な書類の保管を、社協の生活支援員が一緒にやってくれる。",
+ target:"認知症・知的障害・精神障害などで金銭管理に不安があるが、契約の意思を確認できる方。",
+ content:"公共料金の支払い、預金の出し入れの同行・代行、通帳・証書の預かり、福祉サービス利用の手続き支援。",
+ cost:"1回1,000円前後（自治体差あり。生活保護世帯は無料が多い）。",
+ plain:"成年後見制度の「一歩手前」の支えです。「通帳をなくす」「払い忘れて止められる」「訪問販売が断れない」——そんな不安に、いちばん身近に効く制度です。窓口は社協へ。",
+ age:["a","s"], type:["intel","mental","dev"], concerns:["money","talk"]},
+
+{id:"food-bank", cat:"safety", name:"フードバンク・こども食堂",
+ one:"今日・今週の食べものに困ったときの、地域の食の支え。",
+ target:"生活に困っている方、子育て世帯など（団体により基準はさまざま）。",
+ content:"食品の無償提供（フードバンク・フードパントリー）、無料〜低額で食事ができる地域の食堂。",
+ cost:"無料〜低額。",
+ plain:"「食べ物に困っている」と社協か市区町村に伝えれば、地域の窓口を教えてくれます。こども食堂は「困っている人専用」ではなく地域の居場所なので、交流目的で行っても大丈夫。緊急のときは遠慮しないでください。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money"]},
+
+{id:"muryo-shinryo", cat:"safety", name:"無料低額診療事業",
+ one:"お金がなくて病院に行けないとき、医療費が無料〜低額になる病院がある。",
+ target:"低所得・失業・保険料滞納中など、生計が困難な方（各医療機関の基準による）。",
+ content:"実施医療機関での診療費の減免。※院外薬局の薬代は対象外のことが多い点に注意。",
+ cost:"無料〜低額。",
+ plain:"社会福祉法に基づく制度で、実施している病院・診療所は一部です。「無料低額診療 ＋地域名」で検索するか、病院の医療ソーシャルワーカーに相談を。保険証がない状態でも相談できます。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money"]},
+
+{id:"hosho-daiko", cat:"safety", name:"保証人・身元保証の代行", badge:true,
+ one:"賃貸契約や入院・施設入所で「保証人がいない」ときの、民間・社協系のサービス。",
+ target:"保証人を頼める家族・知人がいない方。",
+ content:"家賃債務保証会社（賃貸向け）、生活支援つき身元保証（入院・施設入所向けのNPO・法人）、社協の独自事業。",
+ cost:"家賃保証は初回数万円＋更新料。身元保証は団体により大きく異なる。",
+ plain:"直接業者を探すより、まず社協・基幹相談支援センター・地域包括に「保証人がいない」と相談するのが安全です。その地域で実績のある団体を案内してもらえて、悪質業者を避けやすくなります。料金体系は契約前に必ず複数比較を。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["home"]},
+
+// ---------- 年金・手当 ----------
+{id:"shogai-kiso", cat:"money2", name:"障害基礎年金", badge:true,
+ one:"病気やけがで生活や仕事が制限されるとき、国民年金から支給される年金（1級・2級）。",
+ target:"初診日に国民年金加入中（または20歳前、60〜65歳）で、保険料納付要件を満たし、障害認定基準に該当する方。",
+ content:"2級で年約83万円、1級で年約104万円＋子の加算（年度により改定）。うつ病・統合失調症・発達障害・知的障害・内部疾患なども対象。",
+ cost:"申請無料（診断書代は自己負担）。",
+ plain:"「働いていたら貰えない」は誤解で、働きながら受給している方もいます。カギは3つ：①初診日の証明 ②保険料納付要件 ③診断書の内容。20歳前に初診日があれば納付要件は問われません。書類が多く難所も多いので、ひとりで抱えず病院のソーシャルワーカーや社労士に相談を。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money"]},
+
+{id:"shogai-kosei", cat:"money2", name:"障害厚生年金", badge:true,
+ one:"初診日に厚生年金（会社員・公務員）だった人の障害年金。基礎年金より手厚く、3級と一時金もある。",
+ target:"初診日に厚生年金加入中で、納付要件・障害認定基準を満たす方。",
+ content:"1〜3級＋一時金（障害手当金）。報酬比例のため金額は人により異なる。1・2級は配偶者加給も。",
+ cost:"申請無料（診断書代は自己負担）。",
+ plain:"「初診日にどの年金に入っていたか」で受け取れる年金の種類と額が変わります。だからこそ初診日の証明が命。転職を重ねた方は、年金事務所で加入記録を先に確認しましょう。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money"]},
+
+{id:"tokubetsu-shogai-teate", cat:"money2", name:"特別障害者手当",
+ one:"在宅で常時特別な介護が必要な、最重度の方への月2万円台後半の手当。",
+ target:"20歳以上・在宅で、著しく重度の障害が重複するなど常時特別の介護を要する方（所得制限あり）。",
+ content:"月額約2.9万円（年度により改定）。施設入所中・3か月を超える入院中は対象外。",
+ cost:"申請無料（診断書代は自己負担）。",
+ plain:"手帳の等級と直結しない独自の認定基準です。「ほぼ寝たきり」「重い障害が重なっている」在宅の方は、該当の可能性を市区町村の窓口で確認する価値があります。知られていないだけで、対象なのに申請していない方が多い手当です。",
+ age:["a","s"], type:["body","intel","mental"], concerns:["money"]},
+
+{id:"shogaiji-fukushi-teate", cat:"money2", name:"障害児福祉手当",
+ one:"在宅で常時介護が必要な、重度障害のあるお子さん本人への手当。",
+ target:"20歳未満・在宅で、重度の障害により日常生活に常時介護を要する児童（所得制限あり）。",
+ content:"月額約1.6万円（年度により改定）。",
+ cost:"申請無料（診断書代は自己負担）。",
+ plain:"特別児童扶養手当（親に支給）とは別の、お子さん本人に出る手当で、両方同時に受け取れます。セットで確認してください。",
+ age:["c"], type:["body","intel","dev"], concerns:["money","child"]},
+
+{id:"jido-teate", cat:"money2", name:"児童手当",
+ one:"子どもを育てる家庭への基本の手当。高校生年代まで・所得制限なし。",
+ target:"高校生年代（18歳到達後最初の年度末）までの児童を養育する方。",
+ content:"月額：3歳未満1.5万円、3歳〜高校生年代1万円、第3子以降は3万円。",
+ cost:"申請無料。",
+ plain:"出生・転入のとき申請が必要です（自動では始まりません）。原則さかのぼり支給はされないので、届出は早めに。振込は偶数月です。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["money","child"]},
+
+{id:"jido-fuyo-teate", cat:"money2", name:"児童扶養手当",
+ one:"ひとり親家庭の生活を支える、月最大4万円台の手当。",
+ target:"18歳年度末までの子どもを育てるひとり親など（所得に応じて全部・一部支給）。",
+ content:"月額最大4万円台＋第2子以降の加算（年度により改定）。公的年金との併給調整は近年緩和されています。",
+ cost:"申請無料。",
+ plain:"毎年の「現況届」を出し忘れると止まってしまうので要注意。離婚成立前でも、DV避難中などは対象になる場合があります。市区町村のひとり親担当窓口へ。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["money","child"]},
+
+{id:"tokuji-fuyo-teate", cat:"money2", name:"特別児童扶養手当",
+ one:"障害のあるお子さん（20歳未満）を育てる家庭への、月3万〜5万円台の手当。",
+ target:"精神または身体に中〜重度の障害のある20歳未満の児童を育てている方（所得制限あり）。",
+ content:"1級：月約5.6万円、2級：月約3.7万円（年度により改定）。",
+ cost:"申請無料（診断書代は自己負担）。",
+ plain:"手帳がなくても診断書で申請できます。発達障害・知的障害も対象です。「うちの子は対象にならない」と思い込まれがちな手当の代表格なので、まず窓口で聞いてみてください。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["money","child"]},
+
+// ---------- 医療のささえ ----------
+{id:"kogaku-ryoyo", cat:"medical2", name:"高額療養費制度（限度額適用認定証）", badge:true,
+ one:"1か月の医療費の自己負担に「天井」を作る制度。事前申請すれば窓口での支払いも上限まで。",
+ target:"公的医療保険（協会けんぽ・健保組合・国保・後期高齢者）の加入者すべて。",
+ content:"所得区分に応じた月額上限（例：住民税非課税世帯は35,400円）。世帯合算・多数回該当でさらに軽減。",
+ cost:"申請無料。",
+ plain:"入院や手術が決まったら真っ先に思い出してほしい制度です。マイナ保険証なら、窓口で「限度額情報の提供に同意」するだけで認定証なしでも上限が適用されます（対応医療機関）。精神科の外来通院は自立支援医療が優先、入院や身体科の医療にはこちらが効きます。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["money"]},
+
+{id:"shobyo-teate", cat:"medical2", name:"傷病手当金（健康保険）",
+ one:"病気やけがで働けない間、給料の約3分の2が健康保険から支給される。",
+ target:"健康保険（協会けんぽ・健保組合）の被保険者で、連続3日の待期のあとも働けない方。※国民健康保険には原則ありません。",
+ content:"標準報酬日額の3分の2×働けなかった日数。支給開始から通算1年6か月まで。",
+ cost:"申請無料。",
+ plain:"うつ病などの精神疾患での休職にも使えます。退職後も条件を満たせば継続受給できますが、「退職日に出勤しない」など細かい条件があるので、辞める前に必ず健保に確認を。休職に入ったら、月ごとに申請するのが一般的です。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["money","work"]},
+
+{id:"nanbyo-iryo", cat:"medical2", name:"難病医療費助成（指定難病）",
+ one:"国が指定する難病の医療費が、自己負担2割＋月額上限つきになる。",
+ target:"指定難病と診断され、重症度分類等を満たす方。",
+ content:"対象疾病の医療費と一部の介護サービスが2割負担・所得に応じた月額上限つきに。",
+ cost:"申請無料（臨床調査個人票の文書料は自己負担）。",
+ plain:"申請には「難病指定医」が書く診断書（臨床調査個人票）が必要で、窓口は保健所です。症状が軽くても医療費が高額なら対象になる特例（軽症高額該当）があります。毎年の更新もお忘れなく。",
+ age:["c","a","s"], type:["nanbyo","body"], concerns:["money"]},
+
+{id:"shoman-iryo", cat:"medical2", name:"小児慢性特定疾病医療費助成",
+ one:"慢性疾患のあるお子さんの医療費負担を軽くする制度（18歳未満、継続なら20歳まで）。",
+ target:"対象疾病（小児がん・慢性心疾患・内分泌疾患・糖尿病など）と診断された児童。",
+ content:"自己負担2割＋所得に応じた月額上限。",
+ cost:"申請無料（医療意見書の文書料は自己負担）。",
+ plain:"窓口は保健所、指定医の医療意見書が必要です。成人後は指定難病の制度に引き継げるかが大きな分かれ目になるので、移行については主治医と早めに相談しておくのがおすすめです。",
+ age:["c"], type:["body","nanbyo"], concerns:["money","child"]}
+);
+
+SERVICES.push(
+// ---------- 手帳 ----------
+{id:"shintai-techo", cat:"techo", name:"身体障害者手帳",
+ one:"視覚・聴覚・肢体・内部障害など、体の障害の証明。等級は1〜6級。",
+ target:"身体障害者福祉法の別表に該当する障害が一定以上続く方。心臓・腎臓・呼吸器などの内部障害も対象です。",
+ content:"医療費助成（自治体）、補装具、税の障害者控除、運賃割引、障害者雇用などたくさんの制度の入口。",
+ cost:"申請無料（診断書代は自己負担）。",
+ plain:"診断書は「指定医」しか書けないので、まず通院先に指定医がいるか確認を。内部障害（ペースメーカー・人工透析など）で手帳が取れることは意外と知られていません。等級で使える支援が変わるので、交付されたら「じもと検索」で医療費助成もチェックを。",
+ age:["c","a","s"], type:["body"], concerns:["money","move","tool"]},
+
+{id:"ryoiku-techo", cat:"techo", name:"療育手帳",
+ one:"知的障害のある方の手帳。児童相談所などの判定で交付される。",
+ target:"児童相談所（18歳未満）または知的障害者更生相談所（18歳以上）で知的障害と判定された方。",
+ content:"各種手当・福祉サービス・税控除・運賃割引などの入口。",
+ cost:"申請無料。",
+ plain:"法律ではなく自治体ごとの要綱で運用されているため、名称（愛の手帳・みどりの手帳など）も区分（A/B、1〜4度など）も地域で違います。引っ越すと再判定になる場合があります。大人になってからの取得も可能です。",
+ age:["c","a","s"], type:["intel","dev"], concerns:["money","talk","child"]},
+
+{id:"seishin-techo", cat:"techo", name:"精神障害者保健福祉手帳",
+ one:"精神疾患で生活に制約がある方の手帳（1〜3級）。税控除や割引など多くの支援の入口。",
+ target:"精神疾患（うつ病・統合失調症・双極性障害・発達障害・てんかん等）で初診から6か月以上経過し、生活に制約がある方。",
+ content:"【主な支援】NHK受信料の減免／鉄道・バス・タクシーなどの運賃割引（自治体・事業者による）／携帯電話料金の割引／上下水道料金の割引（自治体による）／心身障害者医療費助成（自治体による）／公共施設の入場料などの割引／所得税・住民税の障害者控除／相続税の障害者控除／自動車税・自動車取得税の軽減（主に1級）／公営住宅の優先入居／障害者雇用での就職・転職活動。",
+ cost:"申請無料（診断書代は自己負担。障害年金受給中なら年金証書の写しで代用可）。",
+ plain:"「持つと会社や周りに知られそうで怖い」と心配される方が多いのですが、手帳の情報が勝手に伝わることはありません。使いたい場面でだけ提示するカードです。等級で受けられる支援が変わります。2年ごとの更新だけカレンダーに入れておいてください。",
+ age:["c","a","s"], type:["mental","dev"], concerns:["money","work","move"]},
+
+// ---------- はたらく応援 ----------
+{id:"hw-senmon", cat:"work2", name:"ハローワーク（専門援助部門）",
+ one:"障害のある方専用の就職相談窓口。専門の相談員が求人探しから面接まで支援。",
+ target:"障害や難病のある求職者。手帳がなくても相談できます。",
+ content:"職業相談・職業紹介、障害者求人の紹介、障害者トライアル雇用、支援機関との連携。",
+ cost:"無料。",
+ plain:"「障害をオープンにするかクローズにするか」という一番悩むところから一緒に考えてくれます。障害者求人は一般求人より競争率が低い場合も多いです。まずは求職登録から。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["work"]},
+
+{id:"nakapotsu", cat:"work2", name:"障害者就業・生活支援センター",
+ one:"仕事のことも生活のことも、まとめて相談できる地域の拠点（通称：なかぽつ）。",
+ target:"就職を目指す、または働いている障害のある方。",
+ content:"就職準備・職場定着の支援に加え、生活リズム・金銭管理・住まいなど生活面の相談。登録制。",
+ cost:"無料。",
+ plain:"「就労移行に通うほどではないけど、ひとりの就活は不安」という方にちょうどいい伴走者です。就職後も長く付き合える、全国330か所以上ある頼れる存在。仕事の悩みの背景に生活の乱れがある——そんなとき両方見てくれるのが強みです。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["work","talk"]},
+
+{id:"shokugyo-center", cat:"work2", name:"地域障害者職業センター",
+ one:"職業評価やジョブコーチ支援を行う専門機関。うつ病からの復職支援（リワーク）も。",
+ target:"障害のある方と、その雇用主（各都道府県に設置）。",
+ content:"職業評価、職業準備支援、ジョブコーチ（職場適応援助者）の派遣、精神障害者の雇用継続・リワーク支援。",
+ cost:"無料。",
+ plain:"ジョブコーチは実際に職場に入って、本人と職場の間を調整してくれる専門職です。「自分から職場に説明できない」を専門家に任せられるのが最大の強み。休職中の方のリワーク支援は主治医と相談のうえで。",
+ age:["a"], type:["body","intel","mental","dev","nanbyo"], concerns:["work"]},
+
+// ---------- 介護保険・高齢者福祉 ----------
+{id:"kaigo-nintei", cat:"kourei", name:"介護保険の入口（要介護認定）", badge:true,
+ one:"介護サービスを使うための最初の手続き。認定が下りると介護の世界の扉が開く。",
+ target:"65歳以上の方。40〜64歳は特定疾病（若年性認知症・がん末期・関節リウマチなど16疾病）の場合に対象。",
+ content:"要支援1〜2・要介護1〜5の認定。区分によって使えるサービスの量（支給限度額）が決まります。",
+ cost:"申請無料。",
+ plain:"「まだ早い」と先延ばしにされがちですが、認定には約1か月かかります。転倒や入院で突然必要になる前、「最近ちょっと心配」の段階で地域包括支援センターに相談しておくのが正解です。認定調査では、いちばん大変な日の様子を遠慮なく伝えてください。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","talk"]},
+
+{id:"chiiki-houkatsu", cat:"kourei", name:"地域包括支援センター",
+ one:"高齢者のことなら何でも相談できる、地域の総合窓口。本人でも家族でも無料。",
+ target:"おおむね65歳以上の方と、その家族・関係者。",
+ content:"介護・医療・認知症・お金・虐待防止・権利擁護など総合相談。保健師・社会福祉士・主任ケアマネのチーム対応。",
+ cost:"無料。",
+ plain:"「親の物忘れが心配」「遠方に住む親をどうしよう」——その段階で電話してOKです。担当圏域が決まっているので「（市区町村名）地域包括支援センター」で検索を。高齢分野の「迷ったらここ」です。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","talk"]},
+
+{id:"kaigo-homon", cat:"kourei", name:"訪問介護（介護保険のホームヘルプ）",
+ one:"ヘルパーが自宅に来て、身体介護や生活援助をしてくれる高齢者版ホームヘルプ。",
+ target:"要介護1以上の認定を受けた方（要支援の方は総合事業の訪問型サービス）。",
+ content:"入浴・排せつ・食事などの身体介護、調理・掃除・買い物などの生活援助。",
+ cost:"1〜3割負担（所得による）。",
+ plain:"障害福祉の「居宅介護」の高齢者版です。65歳を境に障害福祉から介護保険へ移る方は、サービス内容や負担が変わらないよう、早めにケアマネと相談支援専門員の両方に相談を（65歳の壁のキーワード解説も参考に）。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","help"]},
+
+{id:"day-service", cat:"kourei", name:"通所介護（デイサービス）",
+ one:"日中施設に通って、食事・入浴・レクリエーションや機能訓練を受けられる。",
+ target:"要介護1以上の方（要支援の方は通所型サービス）。",
+ content:"送迎つきの日中活動、入浴・食事、機能訓練、他の利用者との交流。",
+ cost:"1〜3割負担＋食費など。",
+ plain:"本人の生活リズム・閉じこもり防止と、家族の休息（レスパイト）の両方を支えます。運動特化型・趣味活動重視・お風呂だけ利用など施設の個性は本当にさまざま。体験利用で相性を確かめてから決めましょう。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","day"]},
+
+{id:"kaigo-short", cat:"kourei", name:"短期入所生活介護（ショートステイ）",
+ one:"数日〜数週間、施設に泊まって介護を受けられる。介護する家族の休息や急用に。",
+ target:"要支援・要介護の認定を受けた方。",
+ content:"宿泊での食事・入浴・排せつの介護、機能訓練。",
+ cost:"1〜3割負担＋食費・滞在費。",
+ plain:"介護者が倒れてからでは遅いので、元気なうちに一度使って本人にも施設にも「慣らして」おくのが現場からのおすすめです。人気の施設は1〜2か月前の予約が普通。緊急枠の有無も聞いておくと安心です。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","help"]},
+
+{id:"fukushi-yogu", cat:"kourei", name:"福祉用具貸与・購入（介護保険）",
+ one:"介護ベッドや車いすを月数百円〜でレンタル。入浴・排せつ用品は購入補助。",
+ target:"要支援・要介護の認定を受けた方（品目により介護度の条件あり）。",
+ content:"車いす・特殊寝台・歩行器・手すり（工事不要型）などの貸与。腰掛便座・入浴用いすなどの購入費支給（年10万円まで）。",
+ cost:"1〜3割負担。",
+ plain:"「買う前にケアマネに相談」が鉄則です。介護度によって借りられる品目が変わります（例外給付の相談も可）。障害福祉の補装具・日常生活用具との使い分けは専門職と一緒に整理しましょう。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","tool"]},
+
+{id:"kaigo-jutaku", cat:"kourei", name:"介護保険の住宅改修",
+ one:"手すり設置や段差解消の工事費を、20万円を上限に補助。",
+ target:"要支援・要介護の認定を受けた、在宅の方。",
+ content:"手すり取付け、段差解消、滑り防止の床材変更、引き戸への取替え、洋式便器への取替えなど。",
+ cost:"1〜3割負担（支給上限20万円分）。",
+ plain:"必ず「着工前」に申請してください。工事をしてからでは対象外になります。ケアマネか地域包括に相談すれば、必要な理由書の作成から手伝ってくれます。転倒してから直すのではなく、ヒヤッとした時が動きどきです。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","home","tool"]},
+
+{id:"tokuyo", cat:"kourei", name:"特別養護老人ホーム（特養）",
+ one:"常時介護が必要な方の「終の住みか」になりうる公的施設。費用が比較的抑えめ。",
+ target:"原則、要介護3以上の方（やむを得ない事情があれば要介護1・2でも特例入所の相談可）。",
+ content:"24時間体制の介護、生活支援、看取りまで含めた暮らしの場。",
+ cost:"1〜3割負担＋食費・居住費（所得により「負担限度額認定」で大きく軽減）。",
+ plain:"費用面で最有力の入所先ですが、地域によっては待機が発生します。複数施設への同時申込みが普通です。「負担限度額認定証」を申請するかどうかで食費・部屋代が月数万円変わることがあるので、申込みと同時に必ず確認を。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","home"]},
+
+{id:"roken", cat:"kourei", name:"介護老人保健施設（老健）",
+ one:"退院後、リハビリをしながら「家に帰る準備」をするための中間施設。",
+ target:"要介護1以上で、在宅復帰を目指す方。",
+ content:"医師・リハビリ専門職による医学的管理とリハビリ。3〜6か月を目安とした入所。",
+ cost:"1〜3割負担＋食費・居住費（軽減制度あり）。",
+ plain:"「退院と言われたけど、いきなり家は無理」というときの受け皿です。在宅復帰が目的の施設なので長く住む場所ではありません。その先どうするかも、入所中に支援相談員と一緒に計画を立てましょう。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","home"]},
+
+{id:"kogaku-kaigo", cat:"kourei", name:"高額介護サービス費",
+ one:"介護保険の自己負担が月の上限を超えたら、超えた分が戻ってくる。",
+ target:"介護保険サービスの利用者（所得に応じた月額上限。住民税非課税世帯は24,600円など）。",
+ content:"上限を超えた分の払い戻し。医療費と合算する「高額医療・高額介護合算療養費」もあります。",
+ cost:"申請無料。",
+ plain:"該当すると保険者（市区町村）から申請書が届くことが多く、一度申請すればその後は自動で振り込まれます。「書類が届いたけど何か分からず放置していた」がもったいない制度の代表格。届いたら必ず返送を。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","money"]},
+
+{id:"ninchisho-sasae", cat:"kourei", name:"認知症のささえ（相談先と居場所）",
+ one:"「もしかして認知症？」の段階から使える相談先と、本人・家族の居場所。",
+ target:"認知症が心配な方、診断を受けた方、その家族。",
+ content:"地域包括での相談、認知症疾患医療センターでの専門診断、認知症カフェ、家族会、チームオレンジ（地域の応援チーム）。",
+ cost:"相談は無料（カフェはお茶代程度）。",
+ plain:"診断がついてもつかなくても使えます。本人抜きで、まず家族だけの相談もOK。早く相談するほど「早く進行する」のではなく「選べる選択肢が増える」——これがこの分野のいちばん大事な事実です。",
+ age:["a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:["senior","talk"]},
+
+// ---------- 子ども・家庭 ----------
+{id:"jiso", cat:"kodomo", name:"児童相談所",
+ one:"子どもに関するあらゆる相談の専門機関。障害・養育・非行の相談から一時保護まで。",
+ target:"18歳未満の子どもに関わるすべての人（本人・家族・地域の人）。",
+ content:"養育相談、障害相談（療育手帳の判定）、非行相談、一時保護、施設入所の調整。全国共通ダイヤル189（いちはやく）。",
+ cost:"無料。",
+ plain:"「虐待の通報先」のイメージが強いですが、本来は子育て全般の相談機関です。「疲れて手を上げてしまいそう」の段階で電話していい場所——むしろその段階こそ、いちばん力になれます。匿名での相談もできます。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["child","talk"]},
+
+{id:"kodomo-katei-c", cat:"kodomo", name:"こども家庭センター",
+ one:"妊娠期から18歳まで、子どもと家庭のことを切れ目なく相談できる市区町村の窓口。",
+ target:"妊産婦、子育て中の家庭、子ども本人。",
+ content:"妊娠・出産・育児の相談、サポートプランの作成、養育支援訪問やヘルパー派遣など各種支援へのつなぎ。",
+ cost:"無料。",
+ plain:"母子保健（保健センター）と児童福祉の窓口がひとつになった、市区町村の新しい拠点です。「どこに相談すればいいか分からない」子どもの困りごとは、まずここからで大丈夫。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["child","talk"]},
+
+{id:"famisapo", cat:"kodomo", name:"ファミリー・サポート・センター",
+ one:"地域の会員さんに、送迎や預かりを1時間数百円でお願いできる子育ての助け合い。",
+ target:"子育ての援助を受けたい方（対象年齢はおおむね小学生まで・自治体による）。",
+ content:"保育園・習い事の送迎、放課後や急用時の預かり、リフレッシュ時の預かりなど。",
+ cost:"1時間600〜1,000円程度（自治体による。ひとり親等の減免がある地域も）。",
+ plain:"「頼れる親族が近くにいない」家庭の定番です。事前の会員登録と顔合わせが必要なので、切羽詰まる前に登録だけ済ませておくのがコツ。障害のあるお子さんの預かりに対応してくれる地域もあります。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["child","help"]},
+
+{id:"kosodate-short", cat:"kodomo", name:"子育て短期支援（ショートステイ）",
+ one:"保護者の入院・出張・心身の疲れなどのとき、子どもを施設で数日預かってもらえる。",
+ target:"一時的に家庭での養育が難しくなった児童（ひとり親家庭に限りません）。",
+ content:"児童養護施設・乳児院などでの宿泊預かり（ショートステイ）、夜間の預かり（トワイライトステイ）。",
+ cost:"所得に応じた利用料（減免あり）。",
+ plain:"「限界まで頑張ってから」ではなく「限界が来る前に」使う制度です。保護者のリフレッシュ目的でも利用できる自治体が増えています。窓口は市区町村の子育て担当課へ。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["child","help"]},
+
+{id:"boshi-shikin", cat:"kodomo", name:"母子父子寡婦福祉資金貸付",
+ one:"ひとり親家庭が、子どもの進学費用などを無利子〜低利子で借りられる公的貸付。",
+ target:"ひとり親家庭の親、寡婦の方（所得等の要件あり）。",
+ content:"修学資金、就学支度資金、生活資金など12種類。保証人を立てれば無利子。",
+ cost:"無利子〜年1.0%。",
+ plain:"進学をお金であきらめる前に必ず確認を。日本学生支援機構の奨学金や給付型奨学金との併用・調整もあるので、市区町村のひとり親担当窓口で一緒に資金計画を立ててもらうのがおすすめです。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["child","money"]},
+
+{id:"shugaku-enjo", cat:"kodomo", name:"就学援助",
+ one:"小中学生の給食費・学用品費・修学旅行費などを市区町村が援助してくれる。",
+ target:"生活保護世帯（要保護）と、それに準ずる程度に困窮していると認められた世帯（準要保護）。",
+ content:"学用品費、給食費、修学旅行費、新入学用品費、オンライン学習通信費など。",
+ cost:"申請無料。",
+ plain:"認定の所得基準は自治体で異なりますが、「うちは無理だろう」と思っている世帯が実は対象、ということがよくあります。年度の途中でも申請できます。案内は学校経由が多いですが、教育委員会に直接でもOK。",
+ age:["c","a"], type:["body","intel","mental","dev","nanbyo"], concerns:["child","money"]}
+);
+
+// =====================================================
+// 完全版 拡張データ③：道のり・未来・地図（新規42サービス分）
+// =====================================================
+Object.assign(FT, {
+mado: [
+ {t:"窓口に相談する", p:"制度名が言えなくても大丈夫。「こういうことで困っている」で通じます。電話で持ち物を確認してから行くと一往復で済みます。"},
+ {t:"申請する", p:"書類の書き方は窓口で教えてもらえます。完璧に用意してから行かなくて大丈夫、その場で一緒に書けます。"},
+ {t:"審査・決定", p:"決定までの目安の期間を聞いておくと、待つ間の不安が減ります。"},
+ {t:"利用開始", p:"決定通知・受給者証などは、次の手続きでも使うので保管を。"},
+],
+teate: [
+ {t:"対象にあてはまるか確認", p:"所得制限・障害の程度など要件は細かいので、「たぶん無理」と自分で判断せず窓口で確認を。"},
+ {t:"書類を準備する", p:"診断書が必要な手当が多いです。文書料と作成日数（2〜4週間かかることも）を見込んでおきましょう。"},
+ {t:"窓口に申請する", p:"申請した月の翌月分から支給される手当が多く、さかのぼり支給はされません。※迷っている間の月は戻ってこないので、早めが得です。"},
+ {t:"審査 → 支給開始", p:"多くの手当は年1回「現況届」の提出が必要。出し忘れると支給が止まるので、届いたら最優先で。"},
+],
+kaigo_hoken: [
+ {t:"地域包括支援センターに相談", p:"高齢者の総合相談窓口。「介護保険を使いたい」「最近様子が心配」でOK。家族だけの相談もできます。"},
+ {t:"要介護認定を申請", p:"市区町村の介護保険窓口へ。包括や居宅介護支援事業所に申請代行も頼めます。"},
+ {t:"認定調査＋主治医意見書", p:"調査員の聞き取り（74項目）。※本人が「できます」と張り切ってしまいがちなので、家族が普段の様子をメモして同席するのがコツ。"},
+ {t:"認定結果が届く（約1か月）", p:"要支援1〜2、要介護1〜5、または非該当。結果に納得できないときは区分変更申請や不服申立てができます。"},
+ {t:"ケアマネジャーと契約", p:"要介護なら居宅介護支援事業所、要支援なら地域包括へ。ケアマネ選びは相性が大事、変更もできます。"},
+ {t:"ケアプラン作成 → サービス開始", p:"どのサービスをどれくらい使うかの計画を立てて、事業所と契約します。"},
+],
+kaigo_svc: [
+ {t:"要介護（要支援）認定を受ける", p:"まだの方は「要介護認定」の道のりを先に。認定がサービス利用の入口です。"},
+ {t:"ケアマネジャーに希望を伝える", p:"「デイに行ってみたい」「お風呂が大変」など、暮らしの言葉で大丈夫です。"},
+ {t:"ケアプランに位置づける", p:"支給限度額の範囲で組み合わせを設計してくれます。"},
+ {t:"事業所と契約 → 利用開始", p:"見学・体験利用ができる事業所が多いです。合わなければ変更できます。"},
+],
+});
+
+Object.assign(SVC_FLOWS, {
+"seikatsu-hogo": [
+ {t:"福祉事務所に相談", p:"所持金が尽きる前に動くのが立て直しの近道。手持ちが少なくても交通費を理由にあきらめないで（電話相談も可）。"},
+ {t:"「申請します」と伝える", p:"※ここが最重要。「相談」だけだと申請扱いになりません。申請の意思を明言すれば、書類が不完全でも受理されます。申請は国民の権利です。"},
+ {t:"調査を受ける", p:"収入・資産・家庭訪問など。扶養照会（親族への連絡）は、DV・虐待・長年の絶縁などの事情があれば省略を相談できます。"},
+ {t:"原則14日以内に決定", p:"決定までの生活費が尽きそうなときは、社協の臨時特例つなぎ資金なども相談を。"},
+ {t:"支給開始・ケースワーカーとの面談", p:"医療費・介護費は原則自己負担なしに。生活の立て直しを一緒に考えてくれます。"},
+],
+"shogai-kiso": [
+ {t:"「初診日」を特定する", p:"※ここが最大の山場。その障害で初めて受診した日です。古いカルテ・領収書・お薬手帳・診察券が証拠になります。廃院していても諦めず年金事務所に相談を。"},
+ {t:"保険料の納付要件を確認", p:"年金事務所または市区町村の年金窓口で、初診日前の納付状況を確認してもらえます。"},
+ {t:"書類をそろえる", p:"診断書（障害の種類ごとの様式）と「病歴・就労状況等申立書」。申立書は日常生活の困難をありのままに書くのがコツ。社労士や病院の相談員（MSW・PSW）に相談できます。"},
+ {t:"申請する", p:"障害基礎年金は市区町村または年金事務所へ。"},
+ {t:"審査 → 結果（約3か月）", p:"不支給や等級に不服があれば審査請求ができます。一人で抱えず専門家と。"},
+],
+"shogai-kosei": [
+ {t:"「初診日」を特定する", p:"初診日に厚生年金に加入していたことが条件。古いカルテ・領収書・お薬手帳が証拠になります。"},
+ {t:"年金事務所で納付要件を確認", p:"障害厚生年金の窓口は年金事務所です。"},
+ {t:"書類をそろえる", p:"診断書と「病歴・就労状況等申立書」。在職中でも受給できる場合があります。社労士・MSWに相談を。"},
+ {t:"申請 → 審査（約3か月）", p:"3級より軽い場合も一時金（障害手当金）の可能性があります。"},
+],
+"shobyo-teate": [
+ {t:"健康保険の様式を入手", p:"加入している健保組合・協会けんぽのサイトから「傷病手当金支給申請書」をダウンロード。"},
+ {t:"医師に記入してもらう", p:"「労務不能」の意見欄。受診していない期間は対象にならないので、療養中も通院は続けて。"},
+ {t:"会社に証明欄を記入してもらう", p:"言い出しにくいときは、人事・総務宛てに書面やメールで依頼してOK。"},
+ {t:"健保に申請（月ごとが一般的）", p:"給与の約3分の2が通算1年6か月分支給されます。※退職後も continuation の要件（退職日までに1年以上加入＋退職日に労務不能等）を満たせば受け取れます。退職前に必ず確認を。"},
+],
+"kogaku-ryoyo": [
+ {t:"【事前】限度額適用認定証を申請", p:"入院・高額な治療が決まったら、加入する健保・市区町村国保へ。マイナ保険証なら窓口で同意するだけで上限額までの支払いにできます。"},
+ {t:"窓口での支払いが上限額まで", p:"月の自己負担上限は所得で決まります（住民税非課税なら35,400円など）。"},
+ {t:"【事後でも】払い戻し申請ができる", p:"認定証が間に合わなくても、後から申請すれば約3か月で差額が戻ります。領収書は保管を。過去2年分までさかのぼれます。"},
+],
+"nanbyo-iryo": [
+ {t:"難病指定医を受診", p:"「臨床調査個人票」（診断書）は難病指定医しか書けません。今の主治医が指定医か確認を。"},
+ {t:"保健所（都道府県の窓口）に申請", p:"臨床調査個人票・保険証・所得確認書類など。"},
+ {t:"医療受給者証が届く", p:"審査に約3か月。申請日にさかのぼって適用されます。"},
+ {t:"毎年の更新を忘れずに", p:"※症状が軽くても医療費が高い場合の「軽症高額該当」という救済もあります。不認定でもあきらめずに窓口へ。"},
+],
+"shoman-iryo": [
+ {t:"主治医に対象疾病か確認", p:"小児慢性特定疾病の指定医が「医療意見書」を作成します。"},
+ {t:"自治体の窓口に申請", p:"保健所または子ども担当課。"},
+ {t:"受給者証が届く", p:"18歳以降は難病医療費助成への切り替えを検討（対象疾病が異なるので早めに相談を）。"},
+],
+"shintai-techo": [
+ {t:"指定医に診断書を依頼", p:"身体障害者福祉法の「指定医」のみ作成できます。かかりつけ医が指定医か、病院か窓口で確認を。"},
+ {t:"窓口に申請", p:"診断書・写真・マイナンバーの分かるもの。"},
+ {t:"交付（1〜2か月）", p:"等級（1〜6級）が決まります。障害の状態が変わったら再認定の申請もできます。"},
+],
+"ryoiku-techo": [
+ {t:"窓口に申請", p:"18歳未満は児童相談所、18歳以上は知的障害者更生相談所が判定機関。申請は市区町村の窓口からでOK。"},
+ {t:"判定を受ける", p:"面接・検査。お子さんの普段の様子のメモを持参すると伝えやすいです。"},
+ {t:"交付", p:"※名称（愛の手帳・みどりの手帳など）や区分（A/B、1〜4度）は自治体で異なります。"},
+],
+"seishin-techo": [
+ {t:"初診から6か月たっているか確認", p:"精神障害者保健福祉手帳は「初診日から6か月以上」が条件です。"},
+ {t:"診断書 または 年金証書の写しを用意", p:"障害年金（精神）を受けている方は、診断書の代わりに年金証書の写しでOK＝文書料の節約になります。"},
+ {t:"窓口に申請 → 交付", p:"等級は1〜3級。※2年ごとの更新が必要です。有効期限を下の「予定」に登録しておくと安心。"},
+],
+"hw-senmon": [
+ {t:"ハローワークの専門援助部門へ", p:"障害者手帳がなくても、医師の意見書等で利用できる場合があります。「専門援助部門をお願いします」と受付で伝えるだけ。"},
+ {t:"登録・面談", p:"配慮してほしいこと・希望条件を専門の担当者と整理します。"},
+ {t:"紹介・応募 → 就職後も相談可", p:"障害者求人・一般求人の両方から探せます。トライアル雇用の制度もあります。"},
+],
+nakapotsu: [
+ {t:"地域の「なかぽつ」を調べる", p:"「（都道府県名）障害者就業・生活支援センター」で検索。圏域ごとに1か所あります。"},
+ {t:"電話して面談予約", p:"登録は無料。働くこととあわせて、生活リズム・金銭管理・住まいの相談もできるのが強みです。"},
+ {t:"就職前後の伴走がつく", p:"在職中のトラブル相談・職場との調整もお願いできます。"},
+],
+"shokugyo-center": [
+ {t:"地域障害者職業センターに連絡", p:"各都道府県に1か所（支所含む）。ハローワーク経由でもつながれます。"},
+ {t:"職業評価・カウンセリング", p:"得意・苦手を客観的に整理。職業準備支援やジョブコーチ支援の入口になります。"},
+ {t:"支援計画に沿ってステップアップ", p:"ジョブコーチが職場に来て、仕事の覚え方や環境調整を直接サポートしてくれます。"},
+],
+"chiiki-houkatsu": [
+ {t:"圏域のセンターを調べる", p:"「（市区町村名）地域包括支援センター」で検索するか、市区町村の高齢者担当課に電話で聞けます。"},
+ {t:"電話・来所で相談", p:"※本人抜き・家族だけの相談もOK。「介護保険を使うほどではないかも」という段階の相談こそ歓迎されます。"},
+],
+"kaigo-jutaku": [
+ {t:"ケアマネか包括に相談", p:"手すり・段差解消など、体の状態に合う改修を一緒に考えてくれます。"},
+ {t:"【着工前】に申請", p:"※工事を始めてからの申請は対象外。見積書・理由書を添えて事前申請が鉄則です。"},
+ {t:"工事 → 領収書等を提出", p:"上限20万円の7〜9割が戻ります（償還払いが基本）。"},
+],
+tokuyo: [
+ {t:"ケアマネに相談・情報収集", p:"原則要介護3以上が対象。特例入所の道もあるので要介護1〜2でも相談を。"},
+ {t:"複数の施設に同時申込み", p:"待機があるため、複数申込みが一般的です。申込み後も状況が変わったら連絡を。"},
+ {t:"負担限度額認定の申請も忘れずに", p:"住民税非課税世帯などは食費・居住費が大きく軽減されます。施設利用が視野に入ったら早めに申請を。"},
+],
+"kogaku-kaigo": [
+ {t:"対象なら申請書が届く", p:"上限を超えた月があると、市区町村から申請の案内が郵送されてきます。"},
+ {t:"一度申請すれば以後は自動", p:"初回だけ口座を登録すれば、その後は自動的に振り込まれます。案内が来たら放置せず必ず返送を。"},
+],
+"ninchisho-sasae": [
+ {t:"地域包括支援センターに相談", p:"「もしかして認知症かも」の段階でOK。認知症地域支援推進員や初期集中支援チームにつながれます。"},
+ {t:"受診・診断とあわせて支援を組む", p:"認知症カフェ、家族会、見守りSOSネットワークなど地域の資源を紹介してもらえます。"},
+ {t:"本人と家族の伴走が続く", p:"介護保険サービスや成年後見など、段階に応じて次の一手を一緒に考えてくれます。"},
+],
+jiso: [
+ {t:"児童相談所虐待対応ダイヤル「189」へ", p:"24時間365日・通話無料。「虐待かどうか確信がない」「自分が叩いてしまいそう」という相談も、匿名でOKです。"},
+ {t:"相談・調査", p:"連絡した人の情報は守られます。子育ての苦しさの相談先としても使えます。"},
+ {t:"必要な支援につながる", p:"在宅での支援、ショートステイ、一時保護など、状況に応じた選択肢を一緒に考えます。"},
+],
+"kodomo-katei-c": [
+ {t:"市区町村の「こども家庭センター」へ", p:"母子保健と児童福祉が一体になった総合窓口。妊娠期から18歳まで切れ目なく相談できます。"},
+ {t:"保健師・相談員と面談", p:"発達の心配、育児の疲れ、経済的なこと、ヤングケアラーのことまで何でも。"},
+ {t:"必要な支援メニューにつながる", p:"サポートプランを一緒に作り、ショートステイやヘルパー派遣などにつないでくれます。"},
+],
+famisapo: [
+ {t:"会員登録（説明会）", p:"市区町村のファミリー・サポート・センターへ。依頼会員として登録します。"},
+ {t:"援助会員と顔合わせ", p:"事前打ち合わせで、送迎ルートやお子さんの特性を共有します。"},
+ {t:"援助開始", p:"保育園送迎・放課後の預かりなど。1時間700〜900円程度が目安（自治体による）。ひとり親等への利用料助成がある自治体も。"},
+],
+"kosodate-short": [
+ {t:"市区町村の子ども担当課に相談", p:"「入院することになった」「疲れ果てて限界」——理由は問われません。レスパイト（休息）目的でも使えます。"},
+ {t:"利用申請・施設と調整", p:"児童養護施設や乳児院などで、原則7日以内の宿泊預かり。"},
+ {t:"利用開始", p:"所得に応じた利用料（非課税世帯は減免あり）。定期的に使って親の回復時間を確保する使い方もできます。"},
+],
+"boshi-shikin": [
+ {t:"ひとり親担当窓口に相談", p:"母子・父子自立支援員が資金計画から一緒に考えてくれます。※貸付には事前相談が必須です。"},
+ {t:"申請書類の準備", p:"進学関係は合格前でも事前審査ができます。入学金の納付期限から逆算して、秋ごろには動き始めるのが安心。"},
+ {t:"審査 → 貸付", p:"保証人ありなら無利子。日本学生支援機構の奨学金との併用調整も窓口で確認を。"},
+],
+"shugaku-enjo": [
+ {t:"学校または教育委員会から案内を入手", p:"年度はじめに全児童に配られる自治体が多いですが、年度途中でも申請できます。"},
+ {t:"申請書を提出", p:"提出先は学校経由が一般的。家計が急変したときも対象になり得ます。"},
+ {t:"認定 → 支給", p:"給食費・学用品費・修学旅行費など。新入学用品費は入学前支給の自治体が増えています。"},
+],
+"jukyo-kakuho": [
+ {t:"自立相談支援機関に相談", p:"「（市区町村名）自立相談支援」で検索。住居確保給付金の窓口はここです。"},
+ {t:"申請", p:"離職・減収で家賃が払えない方に、原則3か月（最長9か月）家賃相当額を支給（大家さんへ直接振込）。"},
+ {t:"求職活動をしながら受給", p:"ハローワークでの求職申込みなどの要件があります。支援員が伴走してくれます。"},
+],
+"jiritsu-sodan": [
+ {t:"窓口を調べて連絡", p:"「（市区町村名）自立相談支援」で検索。社協が受託していることが多いです。"},
+ {t:"支援員と面談・プラン作成", p:"家計・仕事・住まい・ひきこもり…課題を整理して、優先順位を一緒に決めます。"},
+ {t:"各支援メニューへ", p:"家計改善支援・就労準備支援・住居確保給付金など。生活保護が必要そうなら、そのまま橋渡しもしてくれます。"},
+],
+"fukushi-shikin": [
+ {t:"市区町村の社会福祉協議会へ", p:"生活福祉資金の窓口は社協です。まず電話で相談予約を。"},
+ {t:"相談・申請", p:"総合支援資金・緊急小口資金・教育支援資金など種類ごとに要件があります。自立相談支援機関の利用が要件になる資金も。"},
+ {t:"審査 → 貸付", p:"※あくまで貸付（返済あり）。返済が生活を圧迫しそうなら、給付型の制度（生活保護等）と比較検討を支援員と。"},
+],
+"nichijo-jiritsu": [
+ {t:"社会福祉協議会に相談", p:"日常生活自立支援事業の窓口は社協。「お金の管理が不安」「書類がたまってしまう」でOK。"},
+ {t:"契約・支援計画", p:"本人との契約にもとづくサービスです。判断能力の状況によっては成年後見制度の検討も一緒にしてくれます。"},
+ {t:"生活支援員の定期訪問", p:"公共料金の支払い・通帳の預かり・福祉サービスの手続き支援など。利用料は1回1,000円前後（生活保護世帯は無料）。"},
+],
+"food-bank": [
+ {t:"近くの窓口を探す", p:"「（市区町村名）フードバンク」「（市区町村名）子ども食堂」で検索。社協や自立相談支援機関経由でもつながれます。"},
+ {t:"連絡して受け取り方法を確認", p:"配送・受け取り・宅配ボックスなど団体により様々。理由を細かく聞かれることはほぼありません。"},
+ {t:"あわせて相談支援にもつながる", p:"食料はあくまで応急処置。渡すときに生活の立て直しの相談先を紹介してくれる団体が多いです。"},
+],
+"muryo-shinryo": [
+ {t:"実施している医療機関を探す", p:"「無料低額診療 （都道府県名）」で検索。済生会・民医連系の病院に多くあります。"},
+ {t:"医療ソーシャルワーカーに相談", p:"受診前でも受診後でもOK。収入の分かるものを持って面談します。"},
+ {t:"減免を受けながら受診", p:"※院外薬局の薬代は対象外のことが多い点に注意。院内処方の病院を選ぶか、薬代の相談も一緒に。"},
+],
+"hosho-daiko": [
+ {t:"不動産会社に「保証会社利用」と伝える", p:"連帯保証人がいなくても、保証会社を使える物件は多くあります。緊急連絡先のみでOKの物件も。"},
+ {t:"審査を受ける", p:"審査に不安がある場合は、居住支援法人（住まい探しを手伝う福祉系団体）に相談すると通りやすい物件を一緒に探してくれます。"},
+ {t:"契約 → 入居", p:"保証料は家賃の0.5〜1か月分＋年1万円程度が目安。自治体の家賃債務保証料助成がある場合も。"},
+],
+});
+
+Object.assign(MIRAI, {
+"seikatsu-hogo":"「今月をどう生き延びるか」の緊張から離れて、体調と生活の立て直しに力を使えるようになります。医療費・介護費の心配もなくなります。",
+"jiritsu-sodan":"バラバラだった困りごと（お金・仕事・住まい）に優先順位がつき、「何から手をつければいいか」が見える状態になります。",
+"jukyo-kakuho":"「来月の家賃」の恐怖がいったん止まり、落ち着いて仕事探しに向き合えます。住まいを失わずに立て直せます。",
+"fukushi-shikin":"当座の資金の目処が立ち、「間に合わない」の連鎖（滞納→信用低下→選択肢減）を断ち切れます。",
+"nichijo-jiritsu":"「通帳どこだっけ」「払い忘れたかも」の不安が減り、お金の管理を一人で抱え込まなくてよくなります。",
+"food-bank":"「食費を削る」以外の選択肢ができて、食べることを確保しながら立て直しの相談につながれます。",
+"muryo-shinryo":"「お金がないから病院に行けない」を理由に悪化させずにすみます。受診をあきらめない道が残ります。",
+"hosho-daiko":"「保証人がいないから借りられない」があきらめる理由でなくなり、住まいの選択肢が広がります。",
+"shogai-kiso":"2か月に1回、確実な収入の柱ができます。「働けない月も生活が続く」土台の上で、療養や自分のペースの働き方を選べます。",
+"shogai-kosei":"基礎年金より手厚い保障で生活の土台が安定します。働きながら受給する形も選べます。",
+"tokubetsu-shogai-teate":"在宅での常時介護にかかる出費（月約2.9万円）を支えてもらえ、在宅生活を続ける選択がしやすくなります。",
+"shogaiji-fukushi-teate":"お子さんの介護にかかる家計の負担が月約1.6万円分軽くなり、必要なケア用品や通院をあきらめずにすみます。",
+"jido-teate":"子育て世帯の基礎的な収入の柱。学用品・習いごとなど「子どもへの投資」に回せるお金が増えます。",
+"jido-fuyo-teate":"ひとりで家計を支える緊張が月4万円超（満額の場合）ぶん和らぎ、働き方や進学の選択肢を守れます。",
+"tokuji-fuyo-teate":"障害のあるお子さんを育てる家計に月2〜5万円台の支えができ、療育や通院の交通費をためらわずにすみます。",
+"kogaku-ryoyo":"「医療費が青天井」の恐怖が消えます。月の上限額が分かることで、入院・手術の決断を費用でためらわなくてすみます。",
+"shobyo-teate":"給与の約3分の2が通算1年6か月支給され、「治すことに専念する」という選択が現実的になります。焦って退職しなくてよくなります。",
+"nanbyo-iryo":"長く続く治療費に上限ができ、「一生この医療費が続くのか」という不安が軽くなります。",
+"shoman-iryo":"お子さんの治療費の見通しが立ち、長期の療養でも家計を守りながら治療を続けられます。",
+"shintai-techo":"医療費助成・税の控除・運賃割引など、たくさんの支援の「鍵」が手に入ります。等級に応じた制度の入口です。",
+"ryoiku-techo":"療育・進学・就労・各種割引と、子どもから大人までの支援の入口になります。取得は早いほど選択肢が増えます。",
+"seishin-techo":"税の控除・携帯料金や公共料金の割引・障害者雇用での就職など、暮らしを支える選択肢が一気に増えます。※デメリットはほぼなく、持っていることは他人に知られません。",
+"hw-senmon":"配慮事項を分かってくれる担当者と二人三脚で仕事を探せます。「一般の窓口で説明し直す」消耗がなくなります。",
+"nakapotsu":"仕事と生活をセットで相談できる伴走者ができます。就職後にトラブルが起きても「相談する先がある」安心が続きます。",
+"shokugyo-center":"自分の得意・苦手が客観的なデータで分かり、ジョブコーチが職場まで来てくれる。「一人で頑張って潰れる」を防げます。",
+"kaigo-nintei":"介護保険サービスすべての扉が開きます。「家族だけで抱える介護」から、チームで支える介護に切り替えられます。",
+"chiiki-houkatsu":"高齢の親のことで「誰に聞けばいいか分からない」がなくなります。介護の入口も、お金や権利の相談もここで完結します。",
+"kaigo-homon":"入浴・食事・掃除に助けが入り、本人は自宅の暮らしを続けられ、家族は仕事や休息の時間を取り戻せます。",
+"day-service":"通う場所ができて生活リズムと体力が保たれ、家族には「安心して離れられる時間」が生まれます。",
+"kaigo-short":"介護する家族が旅行や入院、あるいは純粋な休息のために「泊まりで預ける」選択肢を持てます。共倒れを防ぐ切り札です。",
+"fukushi-yogu":"ベッドや車いすが月数百円〜でレンタルでき、転倒リスクが減って「介護の力仕事」も軽くなります。",
+"kaigo-jutaku":"手すりや段差解消で転倒の不安が減り、「住み慣れた家で暮らし続ける」ことが現実的になります。",
+tokuyo:"24時間介護の体制に本人を託せて、家族は「介護する人」から「会いに行く家族」に戻れます。",
+roken:"退院後すぐの不安な時期にリハビリ付きの住まいが確保でき、「家に帰る」ための準備期間を持てます。",
+"kogaku-kaigo":"介護費用に月の上限ができ、「使いたいけど費用が怖い」というブレーキを外してサービスを組めます。",
+"ninchisho-sasae":"「認知症かも」の段階から専門職とつながれて、本人も家族も先の見通しを持って備えられます。",
+jiso:"限界まで抱え込む前にSOSを出せる先ができます。「叩いてしまいそう」の段階で電話していい場所です。",
+"kodomo-katei-c":"妊娠期から18歳まで、子育ての困りごとを「まずここ」に相談できる基地ができます。たらい回しが減ります。",
+famisapo:"「あと1時間」「送迎だけ」の隙間を頼れる人ができて、仕事と子育ての両立の綱渡りに余裕が生まれます。",
+"kosodate-short":"「もう限界」の夜に、子どもを安全に託して休める場所があります。回復してからまた向き合えます。",
+"boshi-shikin":"「お金がないから進学は無理」と言わずにすみます。子どもの進路の選択肢を守れます。",
+"shugaku-enjo":"給食費や修学旅行費の心配が減り、子どもが「うちはお金がないから」と遠慮する場面を減らせます。",
+});
+
+LAW_TREE.push(
+ {title:"くらしのセーフティネット（生活保護法・生活困窮者自立支援法など）", desc:"収入や住まいが揺らいだときの土台。「最後の砦」の生活保護と、その一歩手前を支える制度群です。", groups:[
+   {cat:"safety", desc:"生活費・住まい・食料・お金の管理まで、暮らしの土台を守る制度。"},
+ ]},
+ {title:"年金・手当（国民年金法・児童手当法など）", desc:"定期的にお金が入る「収入の柱」をつくる制度群。申請した月の翌月分から支給されるものが多く、早く動くほど得です。", groups:[
+   {cat:"money2", desc:"障害年金と、子ども・障害・ひとり親に関する各種手当。"},
+ ]},
+ {title:"医療のささえ（健康保険法・難病法など）", desc:"医療費の負担を軽くする制度群。「医療費が怖くて受診を控える」を防ぐための仕組みです。", groups:[
+   {cat:"medical2", desc:"高額療養費・傷病手当金・難病や小児慢性の医療費助成。"},
+ ]},
+ {title:"障害者手帳（身体障害者福祉法・精神保健福祉法など）", desc:"多くの支援の「鍵」になる3種類の手帳。医療費助成・税控除・割引・障害者雇用の入口です。", groups:[
+   {cat:"techo", desc:"身体・療育・精神の3手帳。"},
+ ]},
+ {title:"はたらく応援（障害者雇用促進法など）", desc:"福祉サービス（就労移行・A型・B型）とは別ルートの、雇用の専門機関です。手帳がなくても使えるものがあります。", groups:[
+   {cat:"work2", desc:"ハローワーク専門援助・なかぽつ・地域障害者職業センター。"},
+ ]},
+ {title:"介護保険・高齢者福祉（介護保険法）", desc:"65歳以上（特定疾病なら40歳以上）の介護の柱。入口は「要介護認定」と「地域包括支援センター」です。", groups:[
+   {cat:"kourei", desc:"要介護認定から在宅サービス・施設・費用軽減まで。"},
+ ]},
+ {title:"子ども・家庭（児童福祉法・母子父子寡婦福祉法など）", desc:"障害の有無に関わらない、子育て家庭全体のセーフティネット。「親が限界になる前に頼る」ための制度群です。", groups:[
+   {cat:"kodomo", desc:"相談窓口・預かり・経済的支援。"},
+ ]},
+);
+
+KEYWORDS.push(
+ {t:"申請主義", p:"日本の福祉制度のほとんどは、対象であっても「申請しないと1円も動かない」仕組みです（申請主義）。役所から「あなたは対象ですよ」とは基本的に教えてくれません。だからこそ「知っていること」自体が力になります。このツールはその入口のためにあります。"},
+ {t:"初診日", p:"障害年金でいちばん大切な日付。「その障害に関して初めて医師の診療を受けた日」です。転院していても最初の病院が基準。カルテの保存期間は5年なので、古い受診の記録（領収書・お薬手帳・診察券）は捨てずに保管を。"},
+ {t:"迷ったらどこ？窓口早見", p:"障害のこと→基幹相談支援センター／高齢・介護のこと→地域包括支援センター／子どものこと→こども家庭センター／生活のお金のこと→自立相談支援機関か社会福祉協議会。この4つを覚えておけば、だいたいの入口にたどり着けます。"},
+);
+
+CITY_ITEMS.push(
+ {n:"子ども医療費助成", w:"子どもの医療費の自己負担を助成。対象年齢（15歳まで／18歳まで等）・所得制限の有無が自治体で大きく違います。", q:"子ども医療費助成"},
+ {n:"ひとり親家庭等医療費助成", w:"ひとり親家庭の親と子の医療費を助成。所得制限や一部負担金は自治体ごと。", q:"ひとり親家庭 医療費助成"},
+);
+
+// getFlow を完全版用に上書き（カテゴリごとの標準の道のり）
+function getFlow(s){
+  if (SVC_FLOWS[s.id]) return SVC_FLOWS[s.id];
+  if (s.id === "kaigo-nintei") return FT.kaigo_hoken;
+  const map = {kaigo:FT.kaigo, kunren:FT.kunren, chiiki:FT.chiiki, jido:FT.jido,
+               safety:FT.mado, money2:FT.teate, medical2:FT.mado, techo:FT.mado,
+               work2:FT.mado, kourei:FT.kaigo_svc, kodomo:FT.mado};
+  return map[s.cat] || FT.mado;
+}
+
+// =====================================================
+// V5拡張：緊急・専門の相談先／困りごと再マッピング／用語辞典
+// =====================================================
+CATS.sos = {label:"緊急・専門の相談先", cls:"sos"};
+
+SERVICES.push(
+{id:"kokoro-hotline", cat:"sos", name:"よりそいホットライン・いのちの電話",
+ tel:[{l:"よりそいホットライン（24時間・無料）", n:"0120-279-338"},{l:"いのちの電話（無料）", n:"0120-783-556"}],
+ one:"つらい気持ちを、いますぐ電話で聴いてもらえる窓口。24時間・無料。",
+ target:"どなたでも。理由がうまく言えなくても、まとまっていなくても大丈夫です。",
+ content:"よりそいホットライン 0120-279-338（24時間365日・通話無料）。いのちの電話 0120-783-556（毎日16〜21時、毎月10日は朝8時から24時間・通話無料）。電話が苦手な方はSNS相談「生きづらびっと」（LINE）などもあります。",
+ cost:"無料。",
+ plain:"「死にたい」とまで言葉にならなくても、「消えたい」「もう限界かも」の段階でかけていい電話です。つながりにくいときは時間を変えるか、SNS相談も選べます。あなたの気持ちを否定せずに、まず聴いてくれる場所です。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:[]},
+
+{id:"dv-soudan", cat:"sos", name:"DV相談＋（プラス）・配偶者暴力相談支援センター",
+ tel:[{l:"DV相談＋（24時間・無料）", n:"0120-279-889"},{l:"DV相談ナビ（最寄り窓口へ）", n:"#8008"}],
+ one:"配偶者・パートナーからの暴力について、24時間相談できる全国窓口。避難の方法も一緒に考えてくれる。",
+ target:"配偶者・パートナー・家族からの暴力（身体的暴力だけでなく、暴言・行動の制限・経済的な締めつけも含む）に悩む方。",
+ content:"電話・メール・チャットでの相談（DV相談＋は外国語対応あり）。安全確保の方法、一時保護、保護命令、避難後の生活再建（住まい・生活費・子どもの学校）の道すじまで相談できます。",
+ cost:"無料。",
+ plain:"「これはDVと言えるほどじゃないかも」と思う段階での相談も歓迎されます。匿名OK。身の危険が迫っているときは、ためらわず110番を。スマホの履歴が心配なときは、ブラウザのシークレットモードや公共の電話も使えます。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:[]},
+
+{id:"houterasu", cat:"sos", name:"法テラス（日本司法支援センター）",
+ tel:[{l:"法テラス・サポートダイヤル（平日9-21時／土9-17時）", n:"0570-078374"}],
+ one:"借金・契約トラブル・離婚・労働問題などの法律の困りごとを、無料で弁護士に相談できる公的窓口。",
+ target:"収入・資産が一定以下の方（無料相談の場合）。問い合わせ自体はどなたでも。",
+ content:"同じ問題につき3回まで無料の法律相談。弁護士・司法書士費用の立替制度（分割返済、生活保護受給中は返済猶予・免除の場合も）。障害などで窓口に行きにくい方への出張相談（特定援助対象者法律相談）もあります。",
+ cost:"相談無料（収入等の要件あり）。費用立替は原則返済あり。",
+ plain:"「弁護士＝高い」で諦める前に、まずここ。借金の督促が止まる・払いすぎた利息が戻る・不当な契約を解除できる…法律で解決できる困りごとは意外と多いです。何法の問題か分からなくてOK、電話すると整理して案内してくれます。",
+ age:["c","a","s"], type:["body","intel","mental","dev","nanbyo"], concerns:[]},
+
+{id:"hattatsu-center", cat:"sos", name:"発達障害者支援センター",
+ one:"発達障害（またはその疑い）についての専門相談窓口。子どもも大人も、診断前でも相談できる。",
+ target:"発達障害のある方・その疑いのある方と、その家族・支援者。年齢制限なし。",
+ content:"日常生活・就労・進学についての相談、医療機関や支援機関の紹介、家族への助言。都道府県・政令市ごとに設置されています。",
+ cost:"無料。",
+ plain:"「大人になってから発達障害かもと気づいた」という相談がとても多い窓口です。診断がなくても、白黒つける前の段階でも大丈夫。「（都道府県名）発達障害者支援センター」で検索すると出てきます。",
+ age:["c","a","s"], type:["dev"], concerns:[]}
+);
+
+Object.assign(SVC_FLOWS, {
+"kokoro-hotline": [
+ {t:"電話をかける", p:"よりそいホットライン 0120-279-338 は24時間・無料。話し中でつながらないときは、少し時間をおいてもう一度。"},
+ {t:"いまの気持ちをそのまま話す", p:"まとまっていなくて大丈夫。「何を話せばいいか分からない」と伝えるところから始めてOKです。"},
+],
+"dv-soudan": [
+ {t:"安全な場所・時間から連絡する", p:"DV相談＋ 0120-279-889 は24時間・無料。チャット相談もあります。緊急時はためらわず110番。"},
+ {t:"状況を話して、選択肢を聞く", p:"すぐ逃げる・準備してから動く・まず記録を残す…あなたのペースで選べます。匿名のままでOK。"},
+ {t:"必要なら避難・手続きへ", p:"一時保護、保護命令、住民票の閲覧制限など、次の一歩も一緒に考えてくれます。"},
+],
+houterasu: [
+ {t:"サポートダイヤルに電話", p:"0570-078374（平日9-21時／土9-17時）。問題の整理と、無料相談の対象かの確認をしてくれます。"},
+ {t:"無料法律相談を予約", p:"同じ問題につき3回まで無料（収入等の要件あり）。オンライン・電話相談に対応する地域もあります。"},
+ {t:"依頼する場合は費用立替を利用", p:"弁護士費用は分割で返済。生活保護受給中は猶予・免除の相談ができます。"},
+],
+"hattatsu-center": [
+ {t:"地域のセンターを調べる", p:"「（都道府県名）発達障害者支援センター」で検索。"},
+ {t:"電話で相談・予約", p:"診断の有無は問われません。困っている場面を具体的にメモしておくと話しやすいです。"},
+ {t:"必要な機関につながる", p:"医療機関、就労支援、手帳や年金の情報など、次の入口を案内してくれます。"},
+],
+});
+
+Object.assign(MIRAI, {
+"kokoro-hotline":"「誰にも言えない」を、ひとりで抱える夜が終わります。話すことは弱さではなく、次の一歩を考える力を取り戻す入口です。",
+"dv-soudan":"「私さえ我慢すれば」の外に道があると分かります。逃げるかどうかを決める前の相談でも、選択肢と味方が増えます。",
+houterasu:"督促の電話に怯える毎日から、「法律で解決する段取り」に切り替えられます。費用の心配より先に、まず相談できます。",
+"hattatsu-center":"「怠けでも性格でもなかった」と分かることが出発点になります。自分の特性に合った働き方・暮らし方を、専門家と一緒に探せます。",
+});
+
+LAW_TREE.push(
+ {title:"緊急・専門の相談先", desc:"制度の手続きよりも先に、まず「人につながる」ための窓口。24時間動いているものもあります。", groups:[
+   {cat:"sos", desc:"こころの危機・DV・法律トラブル・発達障害の専門相談。"},
+ ]}
+);
+
+// ---- 困りごと（V5：初代スタイルの具体的な言葉）に全サービスを再マッピング ----
+const CMAP = {
+cost:["seikatsu-hogo","jiritsu-sodan","jukyo-kakuho","fukushi-shikin","food-bank","muryo-shinryo","shogai-kiso","shogai-kosei","shobyo-teate","jido-teate","jido-fuyo-teate","tokuji-fuyo-teate","tokubetsu-shogai-teate","shogaiji-fukushi-teate","shugaku-enjo","boshi-shikin"],
+med:["seishin-tsuin","kosei-iryo","ikusei-iryo","kogaku-ryoyo","nanbyo-iryo","shoman-iryo","muryo-shinryo","shintai-techo","seishin-techo"],
+kokoro:["seishin-tsuin","seishin-techo","shobyo-teate","shogai-kiso","shogai-kosei","kikan-sodan","chiiki-katsudo","seikatsu-kunren","kino-kunren","gh","chiiki-iko","chiiki-teichaku","kokoro-hotline","nakapotsu"],
+kanri:["nichijo-jiritsu","seinen-koken","jiritsu-sodan","houterasu"],
+nichijo:["kyotaku","judo-homon","kodo","hokatsu","tanki","ryoyo","seikatsu-kaigo","shisetsu","nichijo-yogu","kaigo-homon","fukushi-yogu","ishisotsu","hosogu"],
+shigoto:["iko","a-gata","b-gata","teichaku","sentaku","hw-senmon","nakapotsu","shokugyo-center","shobyo-teate","kino-kunren","seikatsu-kunren","seishin-techo","shintai-techo","ryoiku-techo"],
+gaishutsu:["doko","kodo","ido-shien","hosogu","nichijo-yogu","ishisotsu"],
+sumai:["gh","jukyo-kakuho","hosho-daiko","shisetsu","jiritsu-enjo","chiiki-iko","chiiki-teichaku","tokuyo","roken","kaigo-jutaku"],
+ibasho:["seikatsu-kaigo","b-gata","chiiki-katsudo","day-service","nitchu-ichiji","hoso-day"],
+kaigo:["kaigo-nintei","chiiki-houkatsu","kaigo-homon","day-service","kaigo-short","fukushi-yogu","kaigo-jutaku","tokuyo","roken","kogaku-kaigo","ninchisho-sasae","seinen-koken","tanki"],
+kodomo:["jido-hattatsu","hoso-day","hoikusho-homon","kyotaku-homon-jido","jido-nyusho","jido-sodan","jiso","kodomo-katei-c","famisapo","kosodate-short","boshi-shikin","shugaku-enjo","jido-teate","jido-fuyo-teate","tokuji-fuyo-teate","shogaiji-fukushi-teate","ikusei-iryo","shoman-iryo","ryoiku-techo"],
+horitsu:["houterasu","seinen-koken","nichijo-jiritsu"],
+tabemono:["food-bank","seikatsu-hogo","jiritsu-sodan"],
+dv:["dv-soudan","jiso","kodomo-katei-c","seikatsu-hogo","jukyo-kakuho"],
+hattatsu:["hattatsu-center","jido-hattatsu","hoso-day","seishin-techo","ryoiku-techo","sentaku","shokugyo-center","nakapotsu","kikan-sodan"],
+sos:["kokoro-hotline","seishin-tsuin","kikan-sodan"],
+mayoi:["kikan-sodan","jiritsu-sodan","chiiki-houkatsu","kodomo-katei-c","keikaku","hattatsu-center"],
+};
+SERVICES.forEach(s=>{ s.concerns = []; });
+Object.keys(CMAP).forEach(k=>{
+  CMAP[k].forEach(id=>{
+    const s = SERVICES.find(x=>x.id===id);
+    if (s && !s.concerns.includes(k)) s.concerns.push(k);
+  });
+});
+
+// ---- タップで開く用語辞典 ----
+const TERMS = [
+ {t:"受給者証", d:"「このサービスを使えます」という市区町村のOKが書かれた証明書。事業所と契約するときに提示します。障害者手帳とは別物で、手帳がなくても受給者証は取れます。"},
+ {t:"障害支援区分", d:"介護の必要度を1〜6で表す「ものさし」（6がいちばん支援が必要）。ヘルパーなど介護給付を使うときに認定が必要です。数字はその人の価値ではなく、必要な支援量の目安です。"},
+ {t:"認定調査", d:"調査員が自宅などに来て、心身の状況を聞き取る調査（障害は80項目、介護保険は74項目）。「いちばん調子の悪い日」を基準に、ありのままを伝えるのがコツです。"},
+ {t:"相談支援専門員", d:"福祉サービスの利用計画を一緒に作ってくれる専門職。どのサービスをどう組み合わせるかの「交通整理役」です。利用料は0円。"},
+ {t:"サービス等利用計画", d:"「どのサービスを・どれくらい・何のために使うか」を書いた設計図。相談支援専門員が無料で作ってくれます。"},
+ {t:"セルフプラン", d:"サービス等利用計画を、専門員に頼まず本人や家族が自分で作る方式。認められています。"},
+ {t:"暫定支給決定", d:"就労系サービスなどで「まず試しに使ってみて、合うか確かめてから本利用を決める」しくみ。"},
+ {t:"モニタリング", d:"サービスを使い始めたあと、定期的に「合っているか・変えるところはないか」を見直すこと。"},
+ {t:"基幹相談支援センター", d:"障害のある方の「よろず相談窓口」。どこに相談すればいいか分からないとき、まずここでOK。市区町村が設置しています。"},
+ {t:"地域包括支援センター", d:"高齢者の「よろず相談窓口」。介護の入口も、お金や権利の心配も、家族だけの相談もOK。中学校区にひとつが目安で設置されています。"},
+ {t:"ケアマネジャー", d:"介護保険サービスの計画（ケアプラン）を作り、事業所との調整をしてくれる専門職。正式名称は介護支援専門員。相性が合わなければ変更できます。"},
+ {t:"ケアプラン", d:"介護保険で「どのサービスをどれくらい使うか」を決めた計画書。ケアマネジャーが無料で作成します。"},
+ {t:"要介護認定", d:"介護がどれくらい必要かを判定するしくみ。要支援1〜2、要介護1〜5の7段階（＋非該当）。介護保険サービスを使う入口です。"},
+ {t:"特定疾病", d:"40〜64歳でも介護保険を使える16の病気。若年性認知症、がん末期、関節リウマチ、脳血管疾患などが含まれます。"},
+ {t:"初診日", d:"その障害に関して、初めて医師の診療を受けた日。障害年金でいちばん大切な日付です。転院していても最初の病院が基準。古い領収書やお薬手帳が証拠になります。"},
+ {t:"現況届", d:"手当を受け続けるために年1回出す「いまも対象です」という報告書類。出し忘れると支給が止まるので、届いたら最優先で。"},
+ {t:"扶養照会", d:"生活保護の申請時に、親族へ「援助できますか」と問い合わせること。DVや虐待、長年の絶縁などの事情があれば、省略を相談できます。"},
+ {t:"限度額適用認定証", d:"病院の窓口での支払いを、最初から月の上限額までにしてくれるカード。入院や高額な治療が決まったら、健康保険に申請します。マイナ保険証なら申請なしでも同じ扱いにできます。"},
+ {t:"償還払い", d:"いったん全額（または多め）を自分で払い、あとから申請して差額が戻ってくる支払い方式。領収書の保管が必須です。"},
+ {t:"医療ソーシャルワーカー", d:"病院にいる福祉の専門職（MSW）。医療費の制度、退院後の生活、転院先探しなどを無料で相談できます。「相談室はありますか」と聞けばつながれます。"},
+ {t:"精神保健福祉士", d:"精神障害のある方の生活・制度・権利を支える国家資格の専門職（PSW）。病院・行政・事業所などにいます。このツールの作者の資格でもあります。"},
+ {t:"社会保険労務士", d:"年金や労働の手続きの専門家（社労士）。障害年金の申請サポートを行う社労士もいます（成功報酬型が多い）。"},
+ {t:"成年後見制度", d:"判断能力に不安がある方のお金や契約を、法律的な権限を持つ後見人が守るしくみ。家庭裁判所に申立てます。"},
+ {t:"レスパイト", d:"介護や子育てをしている家族が「倒れる前に休む」こと、そのための一時的な預かりサービスのこと。休むのは正当な利用理由です。"},
+ {t:"指定医", d:"診断書を書く権限を持つ、行政に指定された医師。手帳や難病の申請では、指定医の診断書だけが有効です。かかりつけ医が指定医か、先に確認を。"},
+ {t:"応能負担", d:"かかった費用の1割が原則でも、実際は所得に応じた月額上限で頭打ちになるしくみ。住民税非課税世帯は0円になるものが多いです。"},
+ {t:"住民税非課税世帯", d:"所得が一定以下で住民税がかからない世帯。多くの制度で自己負担0円・減額の対象になります。自分が該当するかは市区町村の税担当窓口で確認できます。"},
+ {t:"児童相談所", d:"子どもに関する専門相談機関（児相）。虐待対応だけでなく、障害の判定・療育手帳・子育ての相談も担当します。全国共通ダイヤルは189。"},
+];
+
+const DOLPHIN = "data:image/png;base64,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";
+document.querySelectorAll("img.dolphin").forEach(im=>{ im.src = DOLPHIN; });
+
+// =====================================================
+// 状態管理（localStorage・この端末内のみ）
+// =====================================================
+const KEY = "personalize_navi_v3";
+let state = { concerns:[], age:"", types:[], zip:"", city:"",
+              bookmarks:[], memos:{}, plans:{}, records:[] };
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) state = Object.assign(state, JSON.parse(raw));
+  else {
+    const old = localStorage.getItem("sogo_navi_v1");
+    if (old) {
+      const o = JSON.parse(old);
+      state.age = o.age||""; state.types = o.types||[];
+      state.bookmarks = o.bookmarks||[]; state.memos = o.memos||{};
+    }
+  }
+} catch(e){ console.warn("load failed", e); }
+state.concerns = (state.concerns||[]).filter(c=>CMAP[c]); // 旧IDは破棄
+state.sea = Object.assign({d:0, seen:{}, daily:{}, day:"", lvSeen:1}, state.sea||{});
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){ console.warn("save failed", e); }
+}
+
+const CONCERNS = [
+ {id:"cost",     ico:"💰", col:"#FBE9C6", label:"生活費が足りない",           sub:"家賃・食費・光熱費が不安"},
+ {id:"med",      ico:"🩺", col:"#F8DEDE", label:"医療費が高くて通えない",     sub:"通院・薬代の負担が重い"},
+ {id:"kokoro",   ico:"🫶", col:"#EBE2F6", label:"こころの不調がつづく",       sub:"うつ・不安・睡眠のこと"},
+ {id:"kanri",    ico:"🧾", col:"#DDE7F0", label:"お金の管理が不安",           sub:"通帳・支払い・後見のこと"},
+ {id:"nichijo",  ico:"🤝", col:"#DFF0E3", label:"日常生活に支援がほしい",     sub:"入浴・食事・家事の手伝い"},
+ {id:"shigoto",  ico:"💼", col:"#D9ECFA", label:"仕事ができない・さがしたい", sub:"休職・復職・障害者雇用"},
+ {id:"gaishutsu",ico:"🚌", col:"#DDF0E9", label:"外出・移動がむずかしい",     sub:"通院や買い物の足"},
+ {id:"sumai",    ico:"🏠", col:"#E3E7F8", label:"住まいが不安定",             sub:"家を失いそう・GH探し中"},
+ {id:"ibasho",   ico:"🌤️", col:"#E6F3DC", label:"日中の居場所がない",         sub:"話し相手・活動の場がほしい"},
+ {id:"kaigo",    ico:"🧓", col:"#DFF0F0", label:"家族の介護がしんどい",       sub:"親の介護・認知症が心配"},
+ {id:"kodomo",   ico:"🧒", col:"#FBE4EE", label:"子どものことで困っている",   sub:"発達・預け先・学費のこと"},
+ {id:"horitsu",  ico:"⚖️", col:"#EFE7DA", label:"法律トラブルで困っている",   sub:"契約・借金・権利のこと"},
+ {id:"tabemono", ico:"🍽️", col:"#FDEBD9", label:"今日食べるものがない",       sub:"食料支援・地域食堂"},
+ {id:"dv",       ico:"🛡️", col:"#F8DBDB", label:"DV・暴力で困っている",       sub:"配偶者・家族からの暴力"},
+ {id:"hattatsu", ico:"🧩", col:"#EDE4F8", label:"発達障害について相談したい", sub:"診断・特性・支援の情報"},
+ {id:"sos",      ico:"🤍", col:"#E4574F", label:"死にたい気持ちがつらい",     sub:"今すぐ話を聴いてほしい"},
+ {id:"mayoi",    ico:"💭", col:"#EFE9FA", label:"何が困っているかまとまらない", sub:"まず相談できる窓口を"},
+];
+const AGES = [{id:"c",label:"18歳未満"},{id:"a",label:"18〜64歳"},{id:"s",label:"65歳以上"}];
+const TYPES = [
+ {id:"body",label:"身体障害・難聴・視覚など"},{id:"intel",label:"知的障害"},
+ {id:"mental",label:"精神障害"},{id:"dev",label:"発達障害"},{id:"nanbyo",label:"難病"},
+];
+const $ = (s)=>document.querySelector(s);
+function esc(t){ return String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function fmtDate(iso){ if(!iso) return ""; const [y,m,d]=iso.split("-"); return `${y}/${m}/${d}`; }
+
+// ---- 用語のタップ解説 ----
+TERMS.push(
+ {t:"社労士", d:TERMS.find(x=>x.t==="社会保険労務士").d},
+ {t:"ケアマネ", d:TERMS.find(x=>x.t==="ケアマネジャー").d}
+);
+const TERM_SORTED = TERMS.map((t,i)=>({t:t.t, i})).sort((a,b)=>b.t.length-a.t.length);
+const TERM_RE = {};
+TERMS.forEach((tm,i)=>{
+  let pat = tm.t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  if (tm.t==="指定医") pat = "指定医(?!療)";
+  if (tm.t==="ケアマネ") pat = "ケアマネ(?!ジャー)";
+  TERM_RE[i] = new RegExp(pat);
+});
+function T(text){
+  const src = String(text);
+  const marks = [];
+  TERM_SORTED.forEach(term=>{
+    const m = src.match(TERM_RE[term.i]);
+    if (!m) return;
+    const idx = m.index, end = idx + m[0].length;
+    for (const mk of marks){ if (idx < mk.end && end > mk.start) return; }
+    marks.push({start:idx, end, i:term.i, t:m[0]});
+  });
+  marks.sort((a,b)=>a.start-b.start);
+  let out = "", pos = 0;
+  marks.forEach(mk=>{
+    out += esc(src.slice(pos, mk.start)) +
+      `<button class="term" data-term="${mk.i}">${esc(mk.t)}</button>`;
+    pos = mk.end;
+  });
+  return out + esc(src.slice(pos));
+}
+function openTerm(i){
+  const tm = TERMS[i]; if (!tm) return;
+  $("#term-title").textContent = "📖 " + tm.t;
+  $("#term-body").textContent = tm.d;
+  $("#term-sheet").classList.add("open"); $("#term-ovl").classList.add("open");
+  award("tm:"+i, 1, "ことばをひとつ知った", {once:true});
+}
+function closeTerm(){ $("#term-sheet").classList.remove("open"); $("#term-ovl").classList.remove("open"); }
+document.addEventListener("click", (e)=>{
+  const b = e.target.closest(".term");
+  if (b){ openTerm(Number(b.dataset.term)); }
+});
+$("#term-close").onclick = closeTerm;
+$("#term-ovl").onclick = closeTerm;
+
+
+
+// =====================================================
+// 横の糸：制度と制度・制度と地域資源をつなぐ（最大2本／親）
+// =====================================================
+const THREADS = {
+"seishin-tsuin": [
+ {kn:{t:"精神科訪問看護",
+   d:"通院がしんどい・調子が不安定な時期に、看護師さんが自宅に来てくれるしくみです。体調の相談、服薬の整理、生活リズムづくりまで。自立支援医療（精神通院）の対象なので、負担は1割（または上限まで）に。主治医に「訪問看護を使ってみたい」と伝えるところから始まります。",
+   q:"精神科訪問看護ステーション"},
+  whisper:"通うのがしんどい時期は、「来てもらう」という手も。", pr:1},
+],
+"seishin-techo": [
+ {kn:{t:"障害者控除（税金の軽減）",
+   d:"手帳があると、所得税・住民税の障害者控除が受けられます。年末調整や確定申告で申告するだけ。本人だけでなく、扶養している家族の税金が軽くなる場合もあります。",
+   q:"障害者控除"},
+  whisper:"手帳は、税金がすこし軽くなる「鍵」でもあります。", pr:1},
+ {go:"city", label:"じもとの割引・減免",
+  why:"手帳で受けられる割引・減免（タクシー券、公共料金、施設利用料など）は、自治体ごとに中身がちがいます。じもと検索で、あなたの市区町村の情報を確認できます。",
+  whisper:"タクシー券やNHK減免など、じもとの割引もあります。", pr:2},
+],
+"shintai-techo": [
+ {kn:{t:"障害者控除（税金の軽減）",
+   d:"手帳があると、所得税・住民税の障害者控除が受けられます。年末調整や確定申告で申告するだけ。本人だけでなく、扶養している家族の税金が軽くなる場合もあります。",
+   q:"障害者控除"},
+  whisper:"手帳は、税金がすこし軽くなる「鍵」でもあります。", pr:1},
+ {go:"city", label:"じもとの割引・減免",
+  why:"手帳で受けられる割引・減免（タクシー券、公共料金、施設利用料など）は、自治体ごとに中身がちがいます。じもと検索で、あなたの市区町村の情報を確認できます。",
+  whisper:"タクシー券や公共料金など、じもとの割引もあります。", pr:2},
+],
+"ryoiku-techo": [
+ {kn:{t:"障害者控除（税金の軽減）",
+   d:"手帳があると、所得税・住民税の障害者控除が受けられます。年末調整や確定申告で申告するだけ。扶養している家族の税金が軽くなる場合もあります。",
+   q:"障害者控除"},
+  whisper:"手帳は、税金がすこし軽くなる「鍵」でもあります。", pr:1},
+ {go:"city", label:"じもとの割引・減免",
+  why:"手帳で受けられる割引・減免は、自治体ごとに中身がちがいます。じもと検索で、あなたの市区町村の情報を確認できます。",
+  whisper:"交通費の助成など、じもとの割引もあります。", pr:2},
+],
+iko: [
+ {to:"nakapotsu",
+  why:"就職がゴールではなく、働きつづけることが本番です。なかぽつは、仕事のことと生活のこと（体調・お金・住まい）をセットで、就職のあとも長く伴走してくれる機関です。",
+  whisper:"働きはじめたあとも、生活ごと伴走してくれる人がいます。", pr:1},
+],
+"a-gata": [
+ {to:"nakapotsu",
+  why:"働くことと暮らすことは、つながっています。なかぽつは、仕事と生活（体調・お金・住まい）をセットで、長く伴走してくれる機関です。",
+  whisper:"働きはじめたあとも、生活ごと伴走してくれる人がいます。", pr:1},
+],
+"b-gata": [
+ {to:"nakapotsu",
+  why:"「もう少し働けるかも」と思えてきたとき、次の一歩をいっしょに考えてくれるのが、なかぽつです。仕事と生活をセットで、長く伴走してくれます。",
+  whisper:"次のステップを、いっしょに考えてくれる人がいます。", pr:1},
+],
+"jido-hattatsu": [
+ {to:"tanki",
+  why:"毎日のケアで家族が倒れてしまう前に。短期入所（ショートステイ）は、本人が安全に泊まれて、家族が休むための制度です。休むことは、正当な利用理由です。",
+  whisper:"あなたが眠るために、本人が泊まれる場所があります。", pr:1},
+],
+"hoso-day": [
+ {kn:{t:"スクールソーシャルワーカー（SSW）",
+   d:"学校に配置されている福祉の専門職です。不登校のこと、家庭のこと、福祉制度との橋渡しを、教育の場の内側から手伝ってくれます。学校か教育委員会に「SSWに相談したい」と伝えるとつながれます。",
+   q:"スクールソーシャルワーカー 相談"},
+  whisper:"学校のなかにも、福祉の味方がいます。", pr:1},
+ {to:"tanki",
+  why:"毎日のケアで家族が倒れてしまう前に。短期入所（ショートステイ）は、本人が安全に泊まれて、家族が休むための制度です。休むことは、正当な利用理由です。",
+  whisper:"あなたが眠るために、本人が泊まれる場所があります。", pr:2},
+],
+"day-service": [
+ {to:"kaigo-short",
+  why:"デイサービスで日中を支えたうえで、それでも限界が近いときは、泊まりのショートステイという切り札があります。介護の共倒れを防ぐための制度です。",
+  whisper:"泊まりで預けて、介護する側が休む選択肢もあります。", pr:1},
+],
+"seikatsu-hogo": [
+ {to:"nichijo-jiritsu",
+  why:"保護費を受け取ったあとの「やりくり」がしんどいとき。社会福祉協議会が、通帳の管理や家賃の支払いを、となりで手伝ってくれる事業があります。",
+  whisper:"お金の管理は、社協がとなりで手伝ってくれます。", pr:1},
+ {to:"hosho-daiko",
+  why:"住まい探しで保証人がいない・断られる…そんなときのために、保証会社や居住支援法人という味方がいます。",
+  whisper:"保証人の壁は、いっしょに越えてくれる団体があります。", pr:2},
+],
+gh: [
+ {to:"hosho-daiko",
+  why:"グループホームから一人暮らしへ進むとき、いちばんの壁になりやすいのが保証人です。保証会社や居住支援法人が、その壁をいっしょに越えてくれます。",
+  whisper:"保証人の壁は、いっしょに越えてくれる団体があります。", pr:1},
+],
+"nichijo-jiritsu": [
+ {to:"houterasu",
+  why:"借金、契約トラブル、離婚…福祉の窓口だけでは解けない法律の問題は、法テラスが安全な入口になります。無料相談の枠があります。",
+  whisper:"法律のこまりごとは、ここが安全な入口です。", pr:1},
+ {to:"seinen-koken",
+  why:"日常のお金の管理から一歩すすんで、契約や財産を法律的にまもるしくみが成年後見制度です。「親亡き後」の備えとしても相談されています。",
+  whisper:"判断がむずかしくなってきたら、次の備えへ。", pr:2},
+],
+"kogaku-ryoyo": [
+ {to:"nanbyo-iryo",
+  why:"高額療養費で月の上限ができても、治療が年単位で続くなら、難病の医療費助成でさらに負担を軽くできる場合があります。",
+  whisper:"長びく医療費には、もう一段ふかい支えがあります。", pr:1},
+ {to:"shoman-iryo",
+  why:"18歳未満のお子さんの長びく病気には、小児慢性特定疾病の医療費助成という専用のしくみがあります。",
+  whisper:"お子さんの慢性疾患には、専用の助成があります。", pr:2},
+],
+"kikan-sodan": [
+ {kn:{t:"家族会・当事者会",
+   d:"同じ立場の家族や当事者が集まって、経験や情報を分かちあう場です。精神・発達・依存症など、分野ごとにあります。「わかってもらえる人がいる」こと自体が、支えになります。地域の家族会は、基幹相談支援センターや保健所で教えてもらえます。",
+   q:"家族会"},
+  whisper:"支えているあなた自身にも、話せる場所を。", pr:1},
+ {kn:{t:"ひきこもり地域支援センター",
+   d:"ひきこもりに特化した専門相談窓口で、都道府県・政令指定都市に設置されています。本人がまだ動けない段階の、家族だけの相談も歓迎されます。",
+   q:"ひきこもり地域支援センター"},
+  whisper:"本人が動けなくても、家族から始められる相談です。", pr:2},
+],
+"shugaku-enjo": [
+ {kn:{t:"特別支援教育就学奨励費",
+   d:"特別支援学校・特別支援学級などに通うお子さんの、学用品費・給食費・通学費を援助する制度です。就学援助とは別のしくみで、所得の条件もゆるやかです。学校を通じて案内されることが多いですが、来ない場合は学校か教育委員会に確認を。",
+   q:"特別支援教育就学奨励費"},
+  whisper:"特別支援学級・学校なら、専用の援助があります。", pr:1},
+],
+};
+Object.keys(THREADS).forEach(id=>{
+  const s = SERVICES.find(x=>x.id===id);
+  if (s) s.threads = THREADS[id].sort((a,b)=>(a.pr||9)-(b.pr||9)).slice(0,2);
+});
+const TH_TILE = {kaigo:"#EAF5FC",kunren:"#EAF5FC",sodan:"#EAF5FC",iryo:"#EAF5FC",hosogu:"#EAF5FC",
+  chiiki:"#E4F2F0",jido:"#EFEAF9",safety:"#E5F4EC",money2:"#FBF1DC",medical2:"#FBEAF0",
+  techo:"#E9ECFB",work2:"#FBEEE0",kourei:"#DFF1F2",kodomo:"#EFEAF9",sos:"#FCECEC"};
+
+function threadsHTML(s){
+  if (!s.threads || !s.threads.length) return "";
+  const chips = s.threads.map((th,i)=>{
+    let name, bg;
+    if (th.to){
+      const t = SERVICES.find(x=>x.id===th.to);
+      if (!t) return "";
+      name = t.name; bg = TH_TILE[t.cat] || "#EAF5FC";
+    } else if (th.kn){ name = th.kn.t; bg = "#F3EDE2"; }
+    else { name = th.label || "じもと検索"; bg = "#E7F4EC"; }
+    return `<button class="th-chip" data-th="${s.id}:${i}">
+      <span class="dot" style="background:${bg};">〜</span>
+      <span class="tx"><span class="tt">${esc(name)}</span><span class="ss">${esc(th.whisper||"")}</span></span>
+      <span class="ar">›</span></button>`;
+  }).join("");
+  return chips ? `<div class="threads"><div class="th-head">そばにある糸</div>${chips}</div>` : "";
+}
+let thCurrent = null;
+function openThread(sid, i){
+  const s = SERVICES.find(x=>x.id===sid);
+  const th = s && s.threads && s.threads[i];
+  if (!th) return;
+  thCurrent = {sid, i, th};
+  const go = $("#th-go"), srch = $("#th-search");
+  if (th.to){
+    const t = SERVICES.find(x=>x.id===th.to);
+    $("#th-title").textContent = t.name;
+    $("#th-why").textContent = th.why || t.one;
+    go.style.display = ""; srch.style.display = "none";
+  } else if (th.kn){
+    $("#th-title").textContent = th.kn.t;
+    $("#th-why").textContent = th.kn.d;
+    go.style.display = "none";
+    if (th.kn.q){
+      const city = (state.city||"").trim();
+      const q = encodeURIComponent((city ? city + " " : "") + th.kn.q);
+      srch.href = "https://www.google.com/search?q=" + q;
+      srch.textContent = "🔍 " + (city ? city + "で" : "近くで") + "さがす";
+      srch.style.display = "";
+    } else srch.style.display = "none";
+  } else {
+    $("#th-title").textContent = th.label || "じもと検索";
+    $("#th-why").textContent = th.why || "";
+    go.style.display = ""; srch.style.display = "none";
+  }
+  $("#thread-sheet").classList.add("open"); $("#th-ovl").classList.add("open");
+}
+function closeThread(){
+  $("#thread-sheet").classList.remove("open"); $("#th-ovl").classList.remove("open");
+  thCurrent = null;
+}
+function jumpToService(id){
+  switchScreen("search");
+  showResults("all");
+  requestAnimationFrame(()=>{
+    const card = document.querySelector(`.svc[data-id="${id}"]`);
+    if (!card) return;
+    card.scrollIntoView({behavior:"smooth", block:"start"});
+    openCard(id);
+    card.classList.add("pulse");
+    setTimeout(()=>card.classList.remove("pulse"), 1400);
+  });
+}
+$("#th-go").onclick = ()=>{
+  if (!thCurrent) return;
+  const {sid, i, th} = thCurrent;
+  closeThread();
+  award("th:"+sid+":"+i, 1, "糸をたどった", {once:true});
+  if (th.to) jumpToService(th.to);
+  else if (th.go) switchScreen(th.go);
+};
+$("#th-close").onclick = closeThread;
+$("#th-ovl").onclick = closeThread;
+document.addEventListener("click", (e)=>{
+  const b = e.target.closest(".th-chip");
+  if (b){
+    const [sid, i] = b.dataset.th.split(":");
+    openThread(sid, Number(i));
+  }
+});
+
+// =====================================================
+// じぶんの海：使うほど育つ（罰なし・比較なし・審査結果と無関係）
+// =====================================================
+const SEA_LEVELS = [
+ {at:0,   name:"しずかな入り江",       greet:""},
+ {at:6,   name:"ちいさな魚の海",       greet:"ちいさな魚が、あなたの海にやってきました"},
+ {at:14,  name:"ゆれる海草の海",       greet:"海草が、ゆらゆらとゆれはじめました"},
+ {at:24,  name:"魚のむれの海",         greet:"魚のむれが集まってきました"},
+ {at:38,  name:"サンゴの海",           greet:"サンゴが根づきました"},
+ {at:54,  name:"ヒトデと貝の海",       greet:"砂地に、ヒトデと貝があらわれました"},
+ {at:74,  name:"クラゲのあかりの海",   greet:"クラゲが、ぽうっと灯りました"},
+ {at:98,  name:"ウミガメの海",         greet:"ウミガメが遊びに来ました"},
+ {at:126, name:"イルカのおとずれる海", greet:"イルカが、あなたの海を泳ぎはじめました"},
+ {at:160, name:"満ちた海",             greet:"海が満ちて、夜光がきらめいています"},
+];
+function seaSVG(lv){
+  let el = `
+  <defs>
+    <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C8E9FA"/><stop offset="1" stop-color="#63A9DA"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="210" fill="url(#sg)"/>
+  <path d="M0,18 Q40,8 80,18 T160,18 T240,18 T320,18 T400,18 T480,18 T560,18 T640,18" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+  <path d="M0,32 Q50,24 100,32 T200,32 T300,32 T400,32 T500,32 T600,32 T640,31" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="320" cy="216" rx="380" ry="30" fill="#F0E2C0"/>
+  <circle class="bub1" cx="90"  cy="190" r="5" fill="#FFFFFF" fill-opacity=".7"/>
+  <circle class="bub2" cx="330" cy="196" r="4" fill="#FFFFFF" fill-opacity=".6"/>
+  <circle class="bub3" cx="560" cy="192" r="6" fill="#FFFFFF" fill-opacity=".65"/>`;
+  if (lv>=3) el += `
+  <g class="sw"><path d="M150,206 C142,180 158,168 150,142 C144,124 154,112 150,96" fill="none" stroke="#3E9E7C" stroke-width="7" stroke-linecap="round"/></g>
+  <g class="sw2"><path d="M178,206 C186,186 170,172 178,150 C184,134 174,124 178,110" fill="none" stroke="#57B08D" stroke-width="6" stroke-linecap="round"/></g>`;
+  if (lv>=5) el += `
+  <g><path d="M60,206 C60,186 48,182 46,166 M60,206 C60,180 74,178 76,158 M60,206 C58,172 60,168 58,150" fill="none" stroke="#E88AA0" stroke-width="8" stroke-linecap="round"/></g>`;
+  if (lv>=6) el += `
+  <path d="M430,196 l7,-16 7,16 17,2 -13,11 4,17 -15,-9 -15,9 4,-17 -13,-11 z" fill="#F2B950" transform="scale(.85) translate(80,32)"/>
+  <path d="M520,199 a11,11 0 0 1 22,0 z" fill="#E8B8C8" stroke="#C98BA4" stroke-width="2"/>`;
+  if (lv>=2) el += `
+  <g class="fishA"><ellipse cx="140" cy="118" rx="20" ry="11" fill="#F2A65A"/>
+  <path d="M120,118 l-14,-9 v18 z" fill="#E8944A"/><circle cx="149" cy="115" r="2.4" fill="#5C4326"/></g>`;
+  if (lv>=4) el += `
+  <g class="fishB">
+   <ellipse cx="430" cy="82" rx="13" ry="7" fill="#7FB7E8"/><path d="M417,82 l-10,-6 v12 z" fill="#6AA5DB"/><circle cx="436" cy="80" r="1.8" fill="#2A4A66"/>
+   <ellipse cx="466" cy="102" rx="13" ry="7" fill="#8FC3EE"/><path d="M453,102 l-10,-6 v12 z" fill="#79B0E0"/><circle cx="472" cy="100" r="1.8" fill="#2A4A66"/>
+   <ellipse cx="440" cy="124" rx="13" ry="7" fill="#74AEE2"/><path d="M427,124 l-10,-6 v12 z" fill="#619CD3"/><circle cx="446" cy="122" r="1.8" fill="#2A4A66"/></g>`;
+  if (lv>=7) el += `
+  <g class="jelly"><path d="M262,92 a26,24 0 0 1 52,0 q0,7 -6,7 q-4,0 -6,-4 q-2,4 -7,4 q-5,0 -7,-4 q-2,4 -7,4 q-5,0 -7,-4 q-2,4 -6,4 q-6,0 -6,-7 z" fill="#CBB7EF" fill-opacity=".85"/>
+  <path d="M272,101 q-3,16 2,28 M288,101 q0,18 0,30 M304,101 q3,16 -2,28" fill="none" stroke="#B9A0E8" stroke-width="3" stroke-linecap="round"/>
+  <circle class="spark" cx="288" cy="78" r="17" fill="#F5EDFF" fill-opacity=".5"/></g>`;
+  if (lv>=8) el += `
+  <g class="turtle"><ellipse cx="540" cy="52" rx="26" ry="16" fill="#6FAE7C"/>
+  <ellipse cx="540" cy="52" rx="17" ry="10" fill="#8AC498"/>
+  <circle cx="570" cy="48" r="8" fill="#7FB98B"/><circle cx="573" cy="46" r="1.7" fill="#2E4A34"/>
+  <path d="M520,42 l-12,-7 M520,62 l-12,7 M556,64 l8,8" stroke="#7FB98B" stroke-width="6" stroke-linecap="round"/></g>`;
+  if (lv>=10) el += `
+  <circle class="spark"    cx="70"  cy="60"  r="3" fill="#FFFFFF"/>
+  <circle class="spark s2" cx="230" cy="40"  r="2.5" fill="#FFF7D6"/>
+  <circle class="spark s3" cx="380" cy="58"  r="3" fill="#FFFFFF"/>
+  <circle class="spark s2" cx="500" cy="120" r="2.5" fill="#FFF7D6"/>
+  <circle class="spark"    cx="600" cy="80"  r="3" fill="#FFFFFF"/>`;
+  return el;
+}
+function seaLevel(d){ let lv=1; SEA_LEVELS.forEach((L,i)=>{ if (d>=L.at) lv=i+1; }); return lv; }
+function renderSea(celebrate){
+  const svg = document.getElementById("sea-svg");
+  if (!svg) return;
+  const sea = state.sea, lv = seaLevel(sea.d), L = SEA_LEVELS[lv-1];
+  svg.innerHTML = seaSVG(lv);
+  $("#sea-dolphin").style.display = lv>=9 ? "" : "none";
+  $("#sea-lv").textContent = "潮位 " + lv;
+  $("#sea-name").textContent = L.name;
+  $("#sea-drops").textContent = sea.d;
+  const next = SEA_LEVELS[lv];
+  if (next){
+    const span = next.at - L.at, done = sea.d - L.at;
+    $("#sea-fill").style.width = Math.min(100, Math.round(done/span*100)) + "%";
+    $("#sea-next").textContent = `つぎの成長まで、あと ${next.at - sea.d} あわ`;
+  } else {
+    $("#sea-fill").style.width = "100%";
+    $("#sea-next").textContent = "あなたの海は満ちました。それでも、あわは増えつづけます。";
+  }
+  if (lv > sea.lvSeen){
+    sea.lvSeen = lv; save();
+    if (celebrate){
+      const up = $("#sea-up");
+      up.textContent = "🌊 " + L.greet;
+      up.classList.add("show");
+      setTimeout(()=>up.classList.remove("show"), 2400);
+    }
+  }
+}
+let awaTimer = null;
+function showAwa(msg){
+  const t = document.getElementById("awa-toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(awaTimer);
+  awaTimer = setTimeout(()=>t.classList.remove("show"), 1700);
+}
+function award(key, pts, label, opts){
+  opts = opts || {};
+  const sea = state.sea;
+  const today = new Date().toISOString().slice(0,10);
+  if (sea.day !== today){ sea.day = today; sea.daily = {}; }
+  if (opts.once){
+    if (sea.seen[key]) return;
+    sea.seen[key] = 1;
+  }
+  if (opts.dailyCap){
+    sea.daily[key] = sea.daily[key] || 0;
+    if (sea.daily[key] >= opts.dailyCap){ save(); return; }
+    sea.daily[key]++;
+  }
+  sea.d += pts; save();
+  showAwa(`🫧 +${pts}　${label}`);
+  renderSea(true);
+}
+document.addEventListener("click", (e)=>{
+  const a = e.target.closest("#city-box a");
+  if (a) award("city", 2, "じもとを調べた", {once:true});
+});
+
+// =====================================================
+// ホーム
+// =====================================================
+function bindHome(){
+  const zip = $("#in-zip"), city = $("#in-city");
+  zip.value = state.zip||""; city.value = state.city||"";
+  zip.oninput = ()=>{ state.zip = zip.value.trim(); save(); };
+  city.oninput = ()=>{ state.city = city.value.trim(); save(); renderCity(); };
+  $("#btn-go").onclick = ()=>{ switchScreen("search"); showPick(); };
+}
+function renderChips(){
+  $("#age-chips").innerHTML = AGES.map(a=>
+    `<button class="chip ${state.age===a.id?"on":""}" data-id="${a.id}">${a.label}</button>`).join("");
+  document.querySelectorAll("#age-chips .chip").forEach(b=>{
+    b.onclick = ()=>{ state.age = state.age===b.dataset.id ? "" : b.dataset.id; save(); renderChips(); updateCta(); };
+  });
+  $("#type-chips").innerHTML = TYPES.map(t=>
+    `<button class="chip ${state.types.includes(t.id)?"on":""}" data-id="${t.id}">${t.label}</button>`).join("");
+  document.querySelectorAll("#type-chips .chip").forEach(b=>{
+    b.onclick = ()=>{
+      const id = b.dataset.id;
+      state.types = state.types.includes(id) ? state.types.filter(x=>x!==id) : [...state.types, id];
+      save(); renderChips(); updateCta();
+    };
+  });
+}
+
+// =====================================================
+// さがす：えらぶ → 候補をみる の2段階
+// =====================================================
+let viewMode = "filtered";
+function renderConcerns(){
+  $("#concerns").innerHTML = CONCERNS.map(c=>
+    `<button class="crow ${state.concerns.includes(c.id)?"on":""}" data-id="${c.id}">
+       <span class="tile" style="background:${c.col};">${c.ico}</span>
+       <span class="tx"><span class="tt">${c.label}</span><span class="ss">${c.sub}</span></span>
+       <span class="ring"></span>
+     </button>`).join("");
+  document.querySelectorAll("#concerns .crow").forEach(b=>{
+    b.onclick = ()=>{
+      const id = b.dataset.id;
+      state.concerns = state.concerns.includes(id) ? state.concerns.filter(x=>x!==id) : [...state.concerns, id];
+      save(); b.classList.toggle("on"); updateCta();
+    };
+  });
+}
+function matchService(s){
+  if (state.concerns.length && !s.concerns.some(c=>state.concerns.includes(c))) return null;
+  if (state.age && !s.age.includes(state.age)) return null;
+  if (state.types.length && !state.types.some(t=>s.type.includes(t))) return null;
+  const notes = [];
+  if (state.age==="s" && (s.cat==="kaigo"||s.id==="ido-shien"))
+    notes.push("65歳以上の方は介護保険が優先される場合があります。窓口で確認を。");
+  if (s.cat==="kourei" && state.age && state.age!=="s")
+    notes.push("介護保険は原則65歳から。40〜64歳の方は特定疾病（若年性認知症・がん末期など16疾病）に限り対象です。");
+  return {svc:s, notes};
+}
+function computeHits(){
+  const hits = SERVICES.map(matchService).filter(Boolean);
+  hits.sort((a,b)=>(b.svc.cat==="sos"?1:0)-(a.svc.cat==="sos"?1:0));
+  return hits;
+}
+function updateCta(){
+  const btn = $("#cta-btn"); if (!btn) return;
+  if (!state.concerns.length){
+    btn.textContent = "✦ 困りごとをえらんでください";
+    btn.classList.remove("ready");
+  } else {
+    btn.textContent = `🌊 候補をみる（${computeHits().length}件）`;
+    btn.classList.add("ready");
+  }
+}
+$("#cta-btn").onclick = ()=>{ if (state.concerns.length) showResults("filtered"); };
+$("#btn-showall").onclick = ()=>showResults("all");
+
+function showPick(){
+  $("#pick-view").style.display = "";
+  $("#result-view").style.display = "none";
+  $("#scr-search").classList.remove("mode-results");
+  renderConcerns(); updateCta();
+  window.scrollTo({top:0});
+}
+function showResults(mode){
+  viewMode = mode;
+  $("#pick-view").style.display = "none";
+  $("#result-view").style.display = "";
+  $("#scr-search").classList.add("mode-results");
+  renderResults();
+  window.scrollTo({top:0});
+}
+function roadHTML(s){
+  const flow = getFlow(s);
+  return `<div class="road"><div class="road-title">🧭 つかうまでの道のり</div>` +
+    flow.map((f,i)=>`
+      <div class="rstep">
+        <div class="col"><div class="num">${i+1}</div>${i<flow.length-1?'<div class="line"></div>':""}</div>
+        <div class="body"><b>${esc(f.t)}</b>${f.p?`<p>${T(f.p)}</p>`:""}</div>
+      </div>`).join("") + `</div>`;
+}
+function telHTML(s){
+  if (!s.tel) return "";
+  return s.tel.map(t=>
+    `<a class="telbtn" href="tel:${t.n.replace(/[^0-9#]/g,"").replace("#","%23")}"><span>${esc(t.l)}</span><span class="num">${esc(t.n)}</span></a>`).join("");
+}
+let CARD_UID = 0;
+function svcCard(s, notes){
+  const u = ++CARD_UID;
+  const bk = state.bookmarks.includes(s.id);
+  const cat = CATS[s.cat];
+  const plan = state.plans[s.id]||"";
+  return `<div class="card svc" data-id="${s.id}">
+    <button class="bkmk ${bk?"on":""}" aria-label="しおりを付ける／外す" data-bk="${s.id}">🐚</button>
+    <span class="cat ${cat.cls}">${cat.label}</span>${s.badge?`<span class="badge">⚠ 迷いやすい制度</span>`:""}
+    <h3>${esc(s.name)}</h3>
+    <p class="oneline">${esc(s.one)}</p>
+    ${telHTML(s)}
+    ${notes && notes.length ? `<span class="caution">${esc(notes[0])}</span>` : ""}
+    <button class="detail-open" data-dt="${s.id}">くわしく見る ▾</button>
+    <div class="detail">
+      <div class="mirai">${esc(MIRAI[s.id]||"")}</div>
+      <dl>
+        <dt>対象になりうる人</dt><dd>${T(s.target)}</dd>
+        <dt>受けられる支援</dt><dd>${T(s.content)}</dd>
+        <dt>費用</dt><dd>${T(s.cost)}</dd>
+      </dl>
+      ${roadHTML(s)}
+      <div class="plain">${T(s.plain)}</div>
+      ${threadsHTML(s)}
+      <label class="memo-label">🗓️ 予定日（申請・見学など。「しおり」に表示されます）</label>
+      <input type="date" data-plan="${s.id}" value="${esc(plan)}">
+      <label class="memo-label" for="memo-${s.id}-${u}">✏️ じぶんメモ（この端末にだけ保存されます）</label>
+      <textarea class="memo" id="memo-${s.id}-${u}" data-memo="${s.id}" placeholder="例：次の診察で先生に聞く／◯◯事業所を見学する">${esc(state.memos[s.id]||"")}</textarea>
+    </div>
+  </div>`;
+}
+function bindCards(root){
+  root.querySelectorAll("[data-bk]").forEach(b=>{
+    b.onclick = ()=>{
+      const id = b.dataset.bk;
+      const adding = !state.bookmarks.includes(id);
+      state.bookmarks = adding ? [...state.bookmarks, id] : state.bookmarks.filter(x=>x!==id);
+      save(); b.classList.toggle("on"); renderBookmarks(); updateBkCount();
+      if (adding) award("bk:"+id, 2, "しおりを増やした", {once:true});
+    };
+  });
+  root.querySelectorAll("[data-dt]").forEach(b=>{
+    b.onclick = ()=>{
+      const d = b.closest(".svc").querySelector(".detail");
+      d.classList.toggle("open");
+      b.textContent = d.classList.contains("open") ? "とじる ▴" : "くわしく見る ▾";
+      if (d.classList.contains("open")) award("dt:"+b.dataset.dt, 1, "制度をひとつ知った", {once:true});
+    };
+  });
+  root.querySelectorAll("[data-memo]").forEach(t=>{
+    t.oninput = ()=>{ state.memos[t.dataset.memo] = t.value; save(); renderMemoSvc(); };
+  });
+  root.querySelectorAll("[data-plan]").forEach(inp=>{
+    inp.onchange = ()=>{
+      if (inp.value) state.plans[inp.dataset.plan] = inp.value;
+      else delete state.plans[inp.dataset.plan];
+      save(); renderPlans(); renderMemoSvc();
+      if (inp.value) award("pl:"+inp.dataset.plan, 3, "予定を決めた", {once:true});
+    };
+  });
+}
+function openCard(id){
+  const card = document.querySelector(`.svc[data-id="${id}"]`);
+  if (!card) return;
+  const d = card.querySelector(".detail"), btn = card.querySelector("[data-dt]");
+  if (d && !d.classList.contains("open")){ d.classList.add("open"); btn.textContent = "とじる ▴"; }
+}
+function renderResults(){
+  const box = $("#results"), bar = $("#selbar");
+  if (viewMode === "all"){
+    bar.innerHTML = `<span class="pill">ぜんぶの一覧</span><button class="edit" id="btn-edit">← 困りごとからさがす</button>`;
+    $("#guide-msg").innerHTML = `全${SERVICES.length}件を分野ごとに並べています。ぜんぶ読まなくて大丈夫、気になったものだけ開いてください。`;
+    box.innerHTML = Object.keys(CATS).map(catKey=>{
+      const list = SERVICES.filter(s=>s.cat===catKey);
+      if (!list.length) return "";
+      return `<div class="cat-head">${CATS[catKey].label}<span>${list.length}件</span></div>` +
+        list.map(s=>svcCard(s,[])).join("");
+    }).join("");
+  } else {
+    const hits = computeHits();
+    const pills = state.concerns.map(id=>{
+      const c = CONCERNS.find(x=>x.id===id);
+      return c ? `<span class="pill">${c.ico} ${c.label}</span>` : "";
+    }).join("");
+    bar.innerHTML = pills + `<button class="edit" id="btn-edit">条件をかえる</button>`;
+    $("#guide-msg").innerHTML = hits.length
+      ? `候補が <b>${hits.length}件</b> 見つかりました。ここに並ぶのは「使えるかもしれない候補」です。上にあるものほど関わりが深いことが多いです。`
+      : `この組み合わせでは候補が出ませんでした。<b>あなたに使える制度がない、という意味ではありません</b>。条件をゆるめるか、「何が困っているかまとまらない」を選んでみてください。`;
+    box.innerHTML = hits.map(h=>svcCard(h.svc,h.notes)).join("");
+  }
+  bindCards(box);
+  $("#btn-edit").onclick = ()=>showPick();
+  if (viewMode!=="all" && state.concerns.includes("sos")) openCard("kokoro-hotline");
+}
+
+// =====================================================
+// じもと検索
+// =====================================================
+function renderCity(){
+  const box = $("#city-box");
+  if (!box) return;
+  const city = (state.city||"").trim();
+  const head = `
+    <label class="f" style="margin-top:0;" for="city-in2">お住まいの市区町村</label>
+    <input type="text" id="city-in2" placeholder="例：前橋市" value="${esc(city)}">`;
+  if (!city){
+    box.innerHTML = head + `<p style="font-size:.9rem;color:var(--sub);margin-top:10px;">市区町村名を入れると、下に「あなたの自治体で確認したい制度リスト」と検索リンクが出ます。</p>`;
+  } else {
+    const items = CITY_ITEMS.map(it=>{
+      const q = encodeURIComponent(city + " " + it.q);
+      return `<div class="city-item"><b>${esc(it.n)}</b><p>${esc(it.w)}</p>
+        <a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">🔍 ${esc(city)}の情報をさがす</a></div>`;
+    }).join("");
+    const qTop = encodeURIComponent(city + " 障害福祉 手当 助成");
+    box.innerHTML = head +
+      `<p style="font-size:.9rem;margin-top:10px;"><b style="color:var(--blue-deep)">${esc(city)}</b>で確認したい、自治体ごとに差がある制度のリストです。</p>` + items +
+      `<div class="city-item"><b>まとめて見る</b><p>自治体の障害福祉ページ全体を確認したいとき。</p>
+        <a href="https://www.google.com/search?q=${qTop}" target="_blank" rel="noopener">🔍 ${esc(city)}の障害福祉ページをさがす</a></div>`;
+  }
+  const inp = $("#city-in2");
+  inp.oninput = ()=>{
+    state.city = inp.value.trim(); save();
+    const h = $("#in-city"); if (h) h.value = state.city;
+  };
+  inp.onchange = ()=>renderCity();
+}
+
+// =====================================================
+// 全体地図
+// =====================================================
+function renderMap(){
+  $("#law-tree").innerHTML = LAW_TREE.map((n,i)=>{
+    const items = n.groups.map(g=>{
+      const list = SERVICES.filter(s=>s.cat===g.cat);
+      return `<div class="law-desc" style="margin-top:10px;"><b style="color:var(--blue-deep)">${CATS[g.cat].label}</b>（${list.length}件）— ${g.desc}</div>` +
+        list.map(s=>`<div class="law-item" data-jump="${s.id}"><span>${esc(s.name)}</span><span class="arrow">›</span></div>`).join("");
+    }).join("");
+    return `<div class="law-node" id="law-${i}">
+      <button data-node="${i}">${esc(n.title)}<span class="n">ひらく ▾</span></button>
+      <div class="law-body"><p class="law-desc">${esc(n.desc)}</p>${items}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-node]").forEach(b=>{
+    b.onclick = ()=>{ document.getElementById("law-"+b.dataset.node).classList.toggle("open"); };
+  });
+  document.querySelectorAll("[data-jump]").forEach(el=>{
+    el.onclick = ()=>{
+      switchScreen("search");
+      showResults("all");
+      requestAnimationFrame(()=>{
+        const card = document.querySelector(`.svc[data-id="${el.dataset.jump}"]`);
+        if (card){
+          card.scrollIntoView({behavior:"smooth", block:"start"});
+          openCard(el.dataset.jump);
+        }
+      });
+    };
+  });
+  $("#flow").innerHTML = FLOW.map((f,i)=>`
+    <div class="rstep">
+      <div class="col"><div class="num">${i+1}</div>${i<FLOW.length-1?'<div class="line"></div>':""}</div>
+      <div class="body"><b>${esc(f.t)}</b><p>${T(f.p)}</p></div>
+    </div>`).join("");
+  $("#keywords").innerHTML = KEYWORDS.map(k=>
+    `<div class="card kw"><h4>📖 ${esc(k.t)}</h4><p>${esc(k.p)}</p></div>`).join("");
+}
+
+// =====================================================
+// しおり・予定
+// =====================================================
+function renderPlans(){
+  const box = $("#plan-list");
+  if (!box) return;
+  const entries = Object.entries(state.plans)
+    .map(([id,d])=>({id, d, s:SERVICES.find(x=>x.id===id)}))
+    .filter(e=>e.s).sort((a,b)=>a.d.localeCompare(b.d));
+  box.innerHTML = entries.length
+    ? entries.map(e=>`<div class="plan-item" data-plan-jump="${e.id}"><span class="d">${fmtDate(e.d)}</span><span>${esc(e.s.name)}<span class="go">›</span></span></div>`).join("")
+    : `<p class="empty" style="padding:8px;">予定はまだありません。制度の「くわしく見る」から予定日を登録できます。</p>`;
+  box.querySelectorAll("[data-plan-jump]").forEach(el=>{
+    el.onclick = ()=>jumpToService(el.dataset.planJump);
+  });
+}
+function renderBookmarks(){
+  const box = $("#bkmk-list");
+  const list = SERVICES.filter(s=>state.bookmarks.includes(s.id));
+  if (!list.length){
+    box.innerHTML = `<p class="empty">まだしおりはありません。<br>「さがす」で制度カード右上の 🐚 を押すと、ここに集まります。</p>`;
+    return;
+  }
+  box.innerHTML = `<div class="h-sec">🐚 しおりをつけた制度（${list.length}件）</div>` +
+    Object.keys(CATS).map(k=>{
+      const sub = list.filter(s=>s.cat===k);
+      if (!sub.length) return "";
+      return `<div class="cat-head">${CATS[k].label}<span>${sub.length}件</span></div>` +
+        sub.map(s=>svcCard(s,[])).join("");
+    }).join("");
+  bindCards(box);
+}
+function updateBkCount(){
+  $("#bk-count").textContent = state.bookmarks.length ? `(${state.bookmarks.length})` : "";
+}
+
+// =====================================================
+// きろく（航海日誌）
+// =====================================================
+let recEdit = -1;
+function renderRecords(){
+  const box = $("#rec-list");
+  box.innerHTML = state.records.length
+    ? state.records.map((r,i)=>{
+        if (i === recEdit){
+          return `<div class="rec-item">
+            <div class="d">${esc(r.d)}</div>
+            <textarea class="memo" id="rec-edit-ta">${esc(r.t)}</textarea>
+            <div style="margin-top:8px;display:flex;gap:8px;">
+              <button class="btn ghost" data-recsave="${i}" style="padding:8px 20px;font-size:.88rem;">保存する</button>
+              <button class="btn ghost" data-reccancel="1" style="padding:8px 20px;font-size:.88rem;color:var(--sub);border-color:#C9D9E5;">やめる</button>
+            </div></div>`;
+        }
+        return `<div class="rec-item">
+          <button class="del" data-del="${i}">削除</button>
+          <button class="del edit" data-edit="${i}">編集</button>
+          <div class="d">${esc(r.d)}</div><div style="white-space:pre-wrap;">${esc(r.t)}</div></div>`;
+      }).join("")
+    : `<p class="empty" style="padding:8px;">記録はまだありません。</p>`;
+  box.querySelectorAll("[data-del]").forEach(b=>{
+    b.onclick = ()=>{
+      if (!confirm("この記録を削除しますか？")) return;
+      state.records.splice(Number(b.dataset.del),1); save();
+      recEdit = -1; renderRecords();
+    };
+  });
+  box.querySelectorAll("[data-edit]").forEach(b=>{
+    b.onclick = ()=>{ recEdit = Number(b.dataset.edit); renderRecords();
+      const ta = $("#rec-edit-ta"); if (ta){ ta.focus(); } };
+  });
+  box.querySelectorAll("[data-recsave]").forEach(b=>{
+    b.onclick = ()=>{
+      const t = $("#rec-edit-ta").value.trim();
+      if (t) state.records[Number(b.dataset.recsave)].t = t;
+      save(); recEdit = -1; renderRecords();
+    };
+  });
+  box.querySelectorAll("[data-reccancel]").forEach(b=>{
+    b.onclick = ()=>{ recEdit = -1; renderRecords(); };
+  });
+}
+$("#rec-add").onclick = ()=>{
+  const t = $("#rec-input").value.trim();
+  if (!t) return;
+  const now = new Date();
+  const d = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,"0")}/${String(now.getDate()).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  state.records.unshift({d, t}); save();
+  $("#rec-input").value = ""; renderRecords();
+  award("rec", 5, "きろくを残した", {dailyCap:3});
+};
+
+// =====================================================
+// メモのある制度（きろく画面）
+// =====================================================
+function renderMemoSvc(){
+  const box = $("#memo-svc-list"), wrap = $("#memo-svc-card");
+  if (!box) return;
+  const entries = Object.keys(state.memos)
+    .filter(k=>state.memos[k] && state.memos[k].trim())
+    .map(id=>({id, s:SERVICES.find(x=>x.id===id), m:state.memos[id], d:state.plans[id]||""}))
+    .filter(e=>e.s)
+    .sort((a,b)=>(a.d?1:0)-(b.d?1:0) || a.d.localeCompare(b.d));
+  if (!entries.length){ wrap.style.display = "none"; return; }
+  wrap.style.display = "";
+  box.innerHTML = entries.map(e=>`
+    <div class="memo-svc">
+      <button class="name" data-jump-svc="${e.id}">${esc(e.s.name)} ›</button>
+      <p class="mtext">${esc(e.m)}</p>
+      <div class="mdate"><span>🗓️ 予定日</span><input type="date" data-mplan="${e.id}" value="${esc(e.d)}">${e.d ? "" : '<span class="nodate">未定でOK</span>'}</div>
+    </div>`).join("");
+  box.querySelectorAll("[data-jump-svc]").forEach(b=>{
+    b.onclick = ()=>jumpToService(b.dataset.jumpSvc);
+  });
+  box.querySelectorAll("[data-mplan]").forEach(inp=>{
+    inp.onchange = ()=>{
+      const id = inp.dataset.mplan;
+      if (inp.value){ state.plans[id] = inp.value; award("pl:"+id, 3, "予定を決めた", {once:true}); }
+      else delete state.plans[id];
+      save(); renderPlans(); renderMemoSvc();
+    };
+  });
+}
+
+// =====================================================
+// そうだん
+// =====================================================
+$("#btn-soudan-copy").onclick = ()=>{
+  const L = ["はじめまして。"];
+  if (state.city) L.push(`${state.city}に住んでいます。`);
+  const cl = state.concerns.map(id=>{ const c = CONCERNS.find(x=>x.id===id); return c?`「${c.label}」`:""; }).filter(Boolean);
+  if (cl.length) L.push(`いま、${cl.join("・")}のことで困っています。`);
+  const bk = SERVICES.filter(s=>state.bookmarks.includes(s.id)).slice(0,4).map(s=>`「${s.name}」`);
+  if (bk.length) L.push(`候補として ${bk.join("・")} が使えるかもしれないと思っています。`);
+  L.push("この状況で、まず何から動けばいいか教えてください。");
+  const text = L.join("\n");
+  award("mond", 3, "相談への一歩", {once:true});
+  const done = ()=>alert("たたき台をコピーしました。mondの投稿欄に貼り付けて、直して送ってください。");
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, ()=>alert(text));
+  } else alert(text);
+};
+
+// =====================================================
+// ナビ・設定
+// =====================================================
+function switchScreen(name){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const el = document.getElementById("scr-"+name);
+  if (el) el.classList.add("active");
+  const navName = (name==="city"||name==="map") ? "home" : name;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.scr===navName));
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("nav button").forEach(b=>{ b.onclick = ()=>switchScreen(b.dataset.scr); });
+document.querySelectorAll("[data-go]").forEach(b=>{ b.onclick = ()=>switchScreen(b.dataset.go); });
+
+$("#btn-export").onclick = ()=>{
+  const lines = ["【パーソナライズ検索ツール 控え】", new Date().toLocaleString("ja-JP"), ""];
+  const bk = SERVICES.filter(s=>state.bookmarks.includes(s.id));
+  lines.push("■ しおり");
+  lines.push(bk.length ? bk.map(s=>"・"+s.name).join("\n") : "（なし）");
+  lines.push("", "■ 予定");
+  const plans = Object.entries(state.plans).map(([id,d])=>{
+    const s = SERVICES.find(x=>x.id===id); return "・"+fmtDate(d)+"　"+(s?s.name:id);
+  });
+  lines.push(plans.length ? plans.join("\n") : "（なし）");
+  lines.push("", "■ メモ");
+  const memoKeys = Object.keys(state.memos).filter(k=>state.memos[k]);
+  lines.push(memoKeys.length ? memoKeys.map(k=>{
+    const s = SERVICES.find(x=>x.id===k); return "・"+(s?s.name:k)+"："+state.memos[k];
+  }).join("\n") : "（なし）");
+  lines.push("", "■ きろく");
+  lines.push(state.records.length ? state.records.map(r=>"・"+r.d+"　"+r.t).join("\n") : "（なし）");
+  const text = lines.join("\n");
+  award("exp", 2, "控えをのこした", {once:true});
+  const done = ()=>alert("控えをコピーしました。メモアプリなどに貼り付けて保存してください。");
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, ()=>fallbackExport(text));
+  } else fallbackExport(text);
+};
+function fallbackExport(text){
+  const blob = new Blob([text], {type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "personalize-tool-hikae.txt";
+  a.click();
+}
+$("#btn-reset").onclick = ()=>{
+  if (!confirm("プロフィール・しおり・予定・記録・メモ・そだてた海を、すべて消します。よろしいですか？（元に戻せません）")) return;
+  state = { concerns:[], age:"", types:[], zip:"", city:"", bookmarks:[], memos:{}, plans:{}, records:[],
+            sea:{d:0, seen:{}, daily:{}, day:"", lvSeen:1} };
+  save();
+  bindHome(); renderChips(); showPick();
+  renderBookmarks(); renderPlans(); renderRecords(); renderCity(); updateBkCount();
+  recEdit = -1; renderMemoSvc(); renderSea(false);
+  switchScreen("home");
+  alert("すべてのデータを消しました。");
+};
+
+// =====================================================
+// 起動
+// =====================================================
+bindHome(); renderChips(); renderConcerns(); updateCta();
+renderMap(); renderBookmarks(); renderPlans(); renderRecords(); renderCity(); updateBkCount();
+renderMemoSvc();
+renderSea(false);
+award("visit", 1, "きょうも海へ", {dailyCap:1});
+</script>
+</body>
+</html>
